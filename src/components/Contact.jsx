@@ -10,7 +10,8 @@ import {
   FaClock,
   FaArrowRight,
   FaPaperPlane,
-  FaExternalLinkAlt,
+  FaCheckCircle,
+  FaExclamationCircle,
 } from "react-icons/fa";
 
 function Contact() {
@@ -22,25 +23,67 @@ function Contact() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setSubmitted(false);
-    setFormData({
-      ...formData,
+    setError("");
+
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
-  const handleSubmit = (e) => {
+  // Submit Contact Form
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
 
-    setFormData({
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    });
+    if (loading) return;
+
+    setSubmitted(false);
+    setError("");
+    setLoading(true);
+
+    try {
+      const API_URL = (
+        import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+      ).replace(/\/$/, "");
+
+      const response = await fetch(`${API_URL}/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Message submission failed. Please try again."
+        );
+      }
+
+      setSubmitted(true);
+
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+    } catch (err) {
+      console.error("Contact Form Error:", err);
+
+      setError(
+        err.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -50,7 +93,8 @@ function Contact() {
         {/* Section Intro */}
         <div className="contact-intro">
           <span className="contact-kicker">
-            <span></span> LET'S CONNECT
+            <span></span>
+            LET'S CONNECT
           </span>
 
           <h2>
@@ -78,7 +122,9 @@ function Contact() {
             <div className="contact-visual-shade"></div>
 
             <div className="contact-visual-content">
-              <span className="visual-tag">YOUR COZY CORNER</span>
+              <span className="visual-tag">
+                YOUR COZY CORNER
+              </span>
 
               <h3>
                 Good coffee.
@@ -91,7 +137,8 @@ function Contact() {
               </p>
 
               <a href="#contact-form" className="visual-link">
-                TALK TO US <FaArrowRight />
+                TALK TO US
+                <FaArrowRight />
               </a>
             </div>
 
@@ -103,24 +150,43 @@ function Contact() {
 
           {/* Right Form */}
           <div className="contact-form-panel" id="contact-form">
+
             <div className="form-heading">
               <span>DROP US A MESSAGE</span>
+
               <h3>We'd love to hear from you.</h3>
+
               <p>
                 Fill in the details below and we'll be in touch.
               </p>
             </div>
 
+            {/* Success Message */}
             {submitted && (
-              <div className="contact-success">
-                Thank you! Your message has been received.
+              <div className="contact-success" role="status">
+                <FaCheckCircle />
+                <span>
+                  Thank you! Your message has been received.
+                </span>
+              </div>
+            )}
+
+            {/* Error Message */}
+            {error && (
+              <div className="contact-error" role="alert">
+                <FaExclamationCircle />
+                <span>{error}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit}>
               <div className="contact-field-row">
+
                 <div className="contact-field">
-                  <label htmlFor="contact-name">Your name</label>
+                  <label htmlFor="contact-name">
+                    Your name
+                  </label>
+
                   <input
                     id="contact-name"
                     type="text"
@@ -128,12 +194,18 @@ function Contact() {
                     placeholder="Enter your name"
                     value={formData.name}
                     onChange={handleChange}
+                    minLength={2}
+                    maxLength={80}
+                    autoComplete="name"
                     required
                   />
                 </div>
 
                 <div className="contact-field">
-                  <label htmlFor="contact-email">Email address</label>
+                  <label htmlFor="contact-email">
+                    Email address
+                  </label>
+
                   <input
                     id="contact-email"
                     type="email"
@@ -141,13 +213,19 @@ function Contact() {
                     placeholder="you@example.com"
                     value={formData.email}
                     onChange={handleChange}
+                    maxLength={120}
+                    autoComplete="email"
                     required
                   />
                 </div>
+
               </div>
 
               <div className="contact-field">
-                <label htmlFor="contact-subject">Subject</label>
+                <label htmlFor="contact-subject">
+                  Subject
+                </label>
+
                 <input
                   id="contact-subject"
                   type="text"
@@ -155,12 +233,16 @@ function Contact() {
                   placeholder="What would you like to talk about?"
                   value={formData.subject}
                   onChange={handleChange}
+                  maxLength={150}
                   required
                 />
               </div>
 
               <div className="contact-field">
-                <label htmlFor="contact-message">Your message</label>
+                <label htmlFor="contact-message">
+                  Your message
+                </label>
+
                 <textarea
                   id="contact-message"
                   name="message"
@@ -168,12 +250,24 @@ function Contact() {
                   placeholder="Write your message here..."
                   value={formData.message}
                   onChange={handleChange}
+                  maxLength={2000}
                   required
                 />
               </div>
 
-              <button type="submit" className="contact-submit">
-                Send Message <FaPaperPlane />
+              <button
+                type="submit"
+                className="contact-submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  "Sending..."
+                ) : (
+                  <>
+                    Send Message
+                    <FaPaperPlane />
+                  </>
+                )}
               </button>
             </form>
 
@@ -184,41 +278,6 @@ function Contact() {
           </div>
         </div>
 
-        {/* Location and Map */}
-        <div className="contact-location-section">
-          <div className="location-heading">
-            <div>
-              <span>COME FIND US</span>
-              <h3>
-                Your coffee spot <em>awaits.</em>
-              </h3>
-              <p>
-                Find your way to our cafe and enjoy a fresh cup
-                in a warm and welcoming atmosphere.
-              </p>
-            </div>
-
-            <a
-              href="https://www.google.com/maps/search/?api=1&query=coffee+shop"
-              target="_blank"
-              rel="noreferrer"
-              className="location-direction-link"
-            >
-              Get Directions <FaExternalLinkAlt />
-            </a>
-          </div>
-
-          <div className="contact-map">
-            <iframe
-              title="Find our coffee shop on Google Maps"
-              src="https://www.google.com/maps?q=coffee%20shop&output=embed"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            ></iframe>
-          </div>
-        </div>
-
         {/* Bottom Contact Information */}
         <div className="contact-bottom">
 
@@ -226,6 +285,7 @@ function Contact() {
             <div className="bottom-icon">
               <FaMapMarkerAlt />
             </div>
+
             <div>
               <span>COME VISIT</span>
               <h4>Your City, India</h4>
@@ -236,6 +296,7 @@ function Contact() {
             <div className="bottom-icon">
               <FaPhoneAlt />
             </div>
+
             <div>
               <span>GIVE US A CALL</span>
               <h4>+91 XXXXX XXXXX</h4>
@@ -246,6 +307,7 @@ function Contact() {
             <div className="bottom-icon">
               <FaEnvelope />
             </div>
+
             <div>
               <span>WRITE TO US</span>
               <h4>hello@coffeecorner.in</h4>
@@ -256,6 +318,7 @@ function Contact() {
             <div className="bottom-icon">
               <FaClock />
             </div>
+
             <div>
               <span>OPEN DAILY</span>
               <h4>08 AM – 10 PM</h4>

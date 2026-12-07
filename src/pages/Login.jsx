@@ -1,11 +1,13 @@
 
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../api/productApi";
 import "./Login.css";
 
-const Login = ({ onClose, onRegister }) => {
+const Login = ({ onClose }) => {
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -16,14 +18,22 @@ const Login = ({ onClose, onRegister }) => {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleRegister = () => {
+    if (onClose) onClose();
+    navigate("/register");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setLoading(true);
 
@@ -34,10 +44,15 @@ const Login = ({ onClose, onRegister }) => {
 
       alert("Login successful!");
 
-      if (onClose) onClose();
+      if (onClose) {
+        onClose();
+      } else {
+        navigate("/");
+      }
     } catch (error) {
       setError(
-        error.response?.data?.message || "Login failed. Please try again."
+        error.response?.data?.message ||
+          "Login failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -47,7 +62,18 @@ const Login = ({ onClose, onRegister }) => {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <button className="auth-close" onClick={onClose} type="button">
+
+        <button
+          className="auth-close"
+          onClick={() => {
+            if (onClose) {
+              onClose();
+            } else {
+              navigate("/");
+            }
+          }}
+          type="button"
+        >
           ×
         </button>
 
@@ -56,6 +82,7 @@ const Login = ({ onClose, onRegister }) => {
 
         <form onSubmit={handleSubmit}>
           <label>Email Address</label>
+
           <input
             type="email"
             name="email"
@@ -66,6 +93,7 @@ const Login = ({ onClose, onRegister }) => {
           />
 
           <label>Password</label>
+
           <input
             type="password"
             name="password"
@@ -75,7 +103,11 @@ const Login = ({ onClose, onRegister }) => {
             required
           />
 
-          {error && <div className="auth-error">{error}</div>}
+          {error && (
+            <div className="auth-error">
+              {error}
+            </div>
+          )}
 
           <button type="submit" disabled={loading}>
             {loading ? "Logging in..." : "Login"}
@@ -84,8 +116,20 @@ const Login = ({ onClose, onRegister }) => {
 
         <p className="auth-switch">
           Don't have an account?{" "}
-          <span onClick={onRegister}>Register</span>
+          <span
+            onClick={handleRegister}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                handleRegister();
+              }
+            }}
+          >
+            Register
+          </span>
         </p>
+
       </div>
     </div>
   );

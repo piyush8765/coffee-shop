@@ -2,8 +2,15 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
+import "./AdminEventEnquiries.css";
 
-const API_URL = "http://localhost:5000/api/event-enquiries";
+
+const BASE_API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const API_URL = `${BASE_API_URL}/event-enquiries`;
+const PAYMENT_API_URL = `${BASE_API_URL}/event-payments`;
+
 
 const AdminEventEnquiries = () => {
   const { token } = useAuth();
@@ -13,6 +20,7 @@ const AdminEventEnquiries = () => {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [updating, setUpdating] = useState("");
+  const [amountInputs, setAmountInputs] = useState({});
 
   const authConfig = {
     headers: {
@@ -27,8 +35,16 @@ const AdminEventEnquiries = () => {
       setError("");
 
       const response = await axios.get(API_URL, authConfig);
+      const data = response.data.enquiries || [];
 
-      setEnquiries(response.data.enquiries || []);
+      setEnquiries(data);
+
+      const amounts = {};
+      data.forEach((enquiry) => {
+        amounts[enquiry._id] = enquiry.bookingAmount ?? "";
+      });
+
+      setAmountInputs(amounts);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -53,12 +69,84 @@ const AdminEventEnquiries = () => {
       );
 
       setMessage("Event enquiry status updated successfully!");
-
       await fetchEnquiries();
     } catch (err) {
       setError(
         err.response?.data?.message ||
           "Status update nahi ho paya."
+      );
+    } finally {
+      setUpdating("");
+    }
+  };
+
+  // UPDATE BOOKING AMOUNT
+  const handleBookingAmount = async (enquiryId) => {
+    try {
+      const inputAmount = amountInputs[enquiryId];
+
+      if (
+        inputAmount === "" ||
+        inputAmount === undefined ||
+        !Number.isFinite(Number(inputAmount)) ||
+        Number(inputAmount) <= 0
+      ) {
+        setError("Please enter a valid booking amount.");
+        return;
+      }
+
+      const bookingAmount = Number(inputAmount);
+
+      setUpdating(enquiryId);
+      setError("");
+      setMessage("");
+
+      await axios.patch(
+        `${API_URL}/${enquiryId}/booking-amount`,
+        { bookingAmount },
+        authConfig
+      );
+
+      setMessage(
+        `Booking amount ₹${bookingAmount} saved successfully!`
+      );
+
+      await fetchEnquiries();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Booking amount save nahi ho paya."
+      );
+    } finally {
+      setUpdating("");
+    }
+  };
+
+  // MARK PAY AT CAFE PAYMENT AS PAID
+  const handleMarkAsPaid = async (enquiryId) => {
+    const confirmPayment = window.confirm(
+      "Confirm that payment has been received at the cafe?"
+    );
+
+    if (!confirmPayment) return;
+
+    try {
+      setUpdating(enquiryId);
+      setError("");
+      setMessage("");
+
+      await axios.patch(
+        `${PAYMENT_API_URL}/admin/${enquiryId}/mark-paid`,
+        {},
+        authConfig
+      );
+
+      setMessage("Event payment marked as paid successfully!");
+      await fetchEnquiries();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Payment status update nahi ho paya."
       );
     } finally {
       setUpdating("");
@@ -84,7 +172,6 @@ const AdminEventEnquiries = () => {
       );
 
       setMessage("Event enquiry deleted successfully!");
-
       await fetchEnquiries();
     } catch (err) {
       setError(
@@ -117,174 +204,15 @@ const AdminEventEnquiries = () => {
     });
   };
 
+  // PAYMENT STATUS CLASS
+  const getPaymentClass = (status) => {
+    if (status === "paid") return "paid";
+    if (status === "failed") return "failed";
+    return "pending";
+  };
+
   return (
     <div className="admin-event-enquiries">
-      <style>{`
-        .admin-event-enquiries {
-          min-height: 100vh;
-          padding: 120px 5% 50px;
-          background: #F5F0E1;
-          color: #291914;
-        }
-
-        .event-enquiries-container {
-          max-width: 1300px;
-          margin: auto;
-        }
-
-        .event-enquiries-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 15px;
-          flex-wrap: wrap;
-          margin-bottom: 25px;
-        }
-
-        .event-enquiries-header h1 {
-          margin: 0 0 8px;
-          font-size: 32px;
-        }
-
-        .event-enquiries-header p {
-          color: #765B50;
-          margin: 0;
-        }
-
-        .event-enquiry-count {
-          background: #3F181C;
-          color: white;
-          padding: 12px 18px;
-          border-radius: 8px;
-          font-weight: 600;
-          margin-bottom: 15px;
-        }
-
-        .event-enquiry-refresh {
-          background: #EA8D15;
-          color: #291914;
-          border: none;
-          padding: 12px 18px;
-          border-radius: 7px;
-          cursor: pointer;
-          font-weight: 600;
-        }
-
-        .event-enquiry-refresh:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        .event-enquiries-table-wrapper {
-          overflow-x: auto;
-          background: white;
-          border-radius: 14px;
-          box-shadow: 0 4px 15px rgba(41,25,20,.07);
-        }
-
-        .event-enquiries-table {
-          width: 100%;
-          min-width: 1200px;
-          border-collapse: collapse;
-        }
-
-        .event-enquiries-table th,
-        .event-enquiries-table td {
-          padding: 16px;
-          text-align: left;
-          vertical-align: top;
-          border-bottom: 1px solid #eee8dc;
-        }
-
-        .event-enquiries-table th {
-          background: #3F181C;
-          color: white;
-        }
-
-        .event-enquiries-table td {
-          color: #543c32;
-        }
-
-        .event-customer-name {
-          font-weight: 700;
-          color: #291914;
-          margin-bottom: 6px;
-        }
-
-        .event-enquiry-small {
-          font-size: 13px;
-          color: #765B50;
-          margin-top: 5px;
-        }
-
-        .event-enquiry-status-select {
-          min-width: 125px;
-          padding: 9px 12px;
-          border: 1px solid #ded4c4;
-          border-radius: 7px;
-          background: white;
-          color: #291914;
-          font: inherit;
-          cursor: pointer;
-          text-transform: capitalize;
-        }
-
-        .event-enquiry-status-select:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        .event-enquiry-delete-btn {
-          background: #a52a2a;
-          color: white;
-          border: none;
-          padding: 9px 14px;
-          border-radius: 7px;
-          cursor: pointer;
-          font-weight: 600;
-          transition: .2s ease;
-        }
-
-        .event-enquiry-delete-btn:hover {
-          background: #7d1d1d;
-        }
-
-        .event-enquiry-delete-btn:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        .event-enquiry-message {
-          padding: 12px 15px;
-          border-radius: 7px;
-          margin-bottom: 18px;
-          background: #fbe5e5;
-          color: #a52a2a;
-        }
-
-        .event-enquiry-success {
-          background: #e4f4e5;
-          color: #216b31;
-        }
-
-        .event-enquiry-empty {
-          padding: 30px;
-          text-align: center;
-          color: #765B50;
-        }
-
-        @media(max-width: 650px) {
-          .event-enquiries-header h1 {
-            font-size: 26px;
-          }
-
-          .admin-event-enquiries {
-            padding-left: 4%;
-            padding-right: 4%;
-          }
-        }
-      `}</style>
-
       <div className="event-enquiries-container">
 
         {/* HEADER */}
@@ -296,15 +224,13 @@ const AdminEventEnquiries = () => {
             </p>
           </div>
 
-          <div>
-            <button
-              className="event-enquiry-refresh"
-              onClick={fetchEnquiries}
-              disabled={loading}
-            >
-              {loading ? "Loading..." : "↻ Refresh Enquiries"}
-            </button>
-          </div>
+          <button
+            className="event-enquiry-refresh"
+            onClick={fetchEnquiries}
+            disabled={loading}
+          >
+            {loading ? "Loading..." : "↻ Refresh Enquiries"}
+          </button>
         </div>
 
         {/* TOTAL ENQUIRIES */}
@@ -326,116 +252,271 @@ const AdminEventEnquiries = () => {
           </div>
         )}
 
-        {/* ENQUIRIES TABLE */}
-        <div className="event-enquiries-table-wrapper">
+        {/* ENQUIRY CARDS */}
+        <div className="event-enquiries-grid">
           {loading ? (
             <div className="event-enquiry-empty">
               Loading event enquiries...
             </div>
           ) : enquiries.length === 0 ? (
             <div className="event-enquiry-empty">
-              No event enquiries found.
+              <h3>No Event Enquiries Found</h3>
+              <p>New customer enquiries will appear here.</p>
             </div>
           ) : (
-            <table className="event-enquiries-table">
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Event Type</th>
-                  <th>Event Date</th>
-                  <th>Event Time</th>
-                  <th>Guests</th>
-                  <th>Message</th>
-                  <th>Status</th>
-                  <th>Submitted On</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
+            enquiries.map((enquiry) => (
+              <div
+                className="event-enquiry-card"
+                key={enquiry._id}
+              >
 
-              <tbody>
-                {enquiries.map((enquiry) => (
-                  <tr key={enquiry._id}>
+                {/* CUSTOMER HEADER */}
+                <div className="event-card-header">
+                  <div className="event-card-customer">
+                    <h3>{enquiry.name}</h3>
+                    <p>{enquiry.email}</p>
+                    <p>{enquiry.phone}</p>
+                  </div>
 
-                    {/* CUSTOMER */}
-                    <td>
-                      <div className="event-customer-name">
-                        {enquiry.name}
+                  <span className="event-type-badge">
+                    {enquiry.eventType}
+                  </span>
+                </div>
+
+                <div className="event-card-body">
+
+                  {/* EVENT INFORMATION */}
+                  <h4 className="event-card-section-title">
+                    Event Information
+                  </h4>
+
+                  <div className="event-info-grid">
+                    <div className="event-info-item">
+                      <span className="event-info-label">
+                        Event Date
+                      </span>
+                      <div className="event-info-value">
+                        {formatDate(enquiry.eventDate)}
                       </div>
+                    </div>
 
-                      <div className="event-enquiry-small">
-                        {enquiry.phone}
+                    <div className="event-info-item">
+                      <span className="event-info-label">
+                        Event Time
+                      </span>
+                      <div className="event-info-value">
+                        {enquiry.eventTime}
                       </div>
+                    </div>
 
-                      <div className="event-enquiry-small">
-                        {enquiry.email}
+                    <div className="event-info-item">
+                      <span className="event-info-label">
+                        Total Guests
+                      </span>
+                      <div className="event-info-value">
+                        {enquiry.guests} Guests
                       </div>
-                    </td>
+                    </div>
 
-                    {/* EVENT TYPE */}
-                    <td>{enquiry.eventType}</td>
+                    <div className="event-info-item">
+                      <span className="event-info-label">
+                        Enquiry Status
+                      </span>
+                      <div className="event-info-value">
+                        {enquiry.status}
+                      </div>
+                    </div>
+                  </div>
 
-                    {/* EVENT DATE */}
-                    <td>{formatDate(enquiry.eventDate)}</td>
+                  {/* CUSTOMER MESSAGE */}
+                  <h4 className="event-card-section-title">
+                    Customer Message
+                  </h4>
 
-                    {/* EVENT TIME */}
-                    <td>{enquiry.eventTime}</td>
+                  <div className="event-message-box">
+                    {enquiry.message ||
+                      "No additional message provided."}
+                  </div>
 
-                    {/* GUESTS */}
-                    <td>{enquiry.guests}</td>
+                  <hr className="event-card-divider" />
 
-                    {/* MESSAGE */}
-                    <td>
-                      {enquiry.message || "No message"}
-                    </td>
+                  {/* BOOKING AMOUNT */}
+                  <h4 className="event-card-section-title">
+                    Booking Amount
+                  </h4>
 
-                    {/* UPDATE STATUS */}
-                    <td>
-                      <select
-                        className="event-enquiry-status-select"
-                        value={enquiry.status}
-                        disabled={updating === enquiry._id}
-                        onChange={(e) =>
-                          handleStatusUpdate(
-                            enquiry._id,
-                            e.target.value
-                          )
-                        }
+                  <div
+                    className={`event-booking-current ${
+                      enquiry.bookingAmount ? "" : "not-set"
+                    }`}
+                  >
+                    {enquiry.bookingAmount
+                      ? `₹${enquiry.bookingAmount}`
+                      : "Amount not set"}
+                  </div>
+
+                  <div className="event-booking-form">
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      className="event-booking-input"
+                      placeholder="Enter advance amount (₹)"
+                      value={amountInputs[enquiry._id] ?? ""}
+                      onChange={(e) =>
+                        setAmountInputs((prev) => ({
+                          ...prev,
+                          [enquiry._id]: e.target.value,
+                        }))
+                      }
+                      disabled={
+                        updating === enquiry._id ||
+                        enquiry.paymentStatus === "paid"
+                      }
+                    />
+
+                    <button
+                      className="event-booking-save"
+                      onClick={() =>
+                        handleBookingAmount(enquiry._id)
+                      }
+                      disabled={
+                        updating === enquiry._id ||
+                        enquiry.paymentStatus === "paid"
+                      }
+                    >
+                      {updating === enquiry._id
+                        ? "Saving..."
+                        : "Save Amount"}
+                    </button>
+                  </div>
+
+                  {enquiry.paymentStatus === "paid" && (
+                    <p className="event-info-label">
+                      Amount is locked after successful payment.
+                    </p>
+                  )}
+
+                  <hr className="event-card-divider" />
+
+                  {/* PAYMENT DETAILS */}
+                  <h4 className="event-card-section-title">
+                    Payment Details
+                  </h4>
+
+                  <div className="event-payment-details">
+
+                    <div className="event-payment-row">
+                      <span className="event-payment-label">
+                        Payment Status
+                      </span>
+
+                      <span
+                        className={`event-payment-status ${getPaymentClass(
+                          enquiry.paymentStatus
+                        )}`}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
+                        {enquiry.paymentStatus || "pending"}
+                      </span>
+                    </div>
 
-                      {updating === enquiry._id && (
-                        <div className="event-enquiry-small">
-                          Please wait...
-                        </div>
+                    <div className="event-payment-row">
+                      <span className="event-payment-label">
+                        Payment Method
+                      </span>
+
+                      <span className="event-payment-value">
+                        {enquiry.paymentMethod === "pay_at_cafe"
+                          ? "Pay at Cafe"
+                          : enquiry.paymentMethod === "razorpay"
+                            ? "Razorpay"
+                            : "Not Selected"}
+                      </span>
+                    </div>
+
+                    <div className="event-payment-row">
+                      <span className="event-payment-label">
+                        Transaction ID
+                      </span>
+
+                      <span className="event-payment-value">
+                        {enquiry.razorpayPaymentId || "Not Paid"}
+                      </span>
+                    </div>
+
+                    <div className="event-payment-row">
+                      <span className="event-payment-label">
+                        Payment Updated
+                      </span>
+
+                      <span className="event-payment-value">
+                        {formatDate(enquiry.paymentUpdatedAt)}
+                      </span>
+                    </div>
+
+                    {/* MARK AS PAID BUTTON */}
+                    {enquiry.paymentMethod === "pay_at_cafe" &&
+                      enquiry.paymentStatus !== "paid" && (
+                        <button
+                          type="button"
+                          className="event-mark-paid-btn"
+                          onClick={() =>
+                            handleMarkAsPaid(enquiry._id)
+                          }
+                          disabled={updating === enquiry._id}
+                        >
+                          {updating === enquiry._id
+                            ? "Updating..."
+                            : "Mark as Paid"}
+                        </button>
                       )}
-                    </td>
+                  </div>
 
-                    {/* SUBMITTED DATE */}
-                    <td>{formatDate(enquiry.createdAt)}</td>
+                  <hr className="event-card-divider" />
 
-                    {/* DELETE ACTION */}
-                    <td>
-                      <button
-                        className="event-enquiry-delete-btn"
-                        onClick={() =>
-                          handleDeleteEnquiry(enquiry._id)
-                        }
-                        disabled={updating === enquiry._id}
-                      >
-                        {updating === enquiry._id
-                          ? "Please wait..."
-                          : "Delete"}
-                      </button>
-                    </td>
+                  {/* UPDATE ENQUIRY STATUS */}
+                  <h4 className="event-card-section-title">
+                    Update Enquiry Status
+                  </h4>
 
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  <select
+                    className="event-enquiry-status-select"
+                    value={enquiry.status}
+                    disabled={updating === enquiry._id}
+                    onChange={(e) =>
+                      handleStatusUpdate(
+                        enquiry._id,
+                        e.target.value
+                      )
+                    }
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="contacted">Contacted</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                {/* CARD FOOTER */}
+                <div className="event-card-footer">
+                  <div className="event-submitted-date">
+                    Submitted: {formatDate(enquiry.createdAt)}
+                  </div>
+
+                  <button
+                    className="event-enquiry-delete-btn"
+                    onClick={() =>
+                      handleDeleteEnquiry(enquiry._id)
+                    }
+                    disabled={updating === enquiry._id}
+                  >
+                    {updating === enquiry._id
+                      ? "Please wait..."
+                      : "Delete Enquiry"}
+                  </button>
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>

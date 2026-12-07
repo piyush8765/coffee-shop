@@ -1,5 +1,11 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -23,17 +29,53 @@ import AdminReviews from "./pages/AdminReviews";
 import AdminEventEnquiries from "./pages/AdminEventEnquiries";
 import CustomerDashboard from "./pages/CustomerDashboard";
 
-// Events pages
 import UpcomingEvents from "./pages/UpcomingEvents";
 import EventDetails from "./pages/EventDetails";
 import EventsGallery from "./pages/EventsGallery";
 import HostEvent from "./pages/HostEvent";
 import EventBookingGuide from "./pages/EventBookingGuide";
 
+import EventPayment from "./pages/EventPayment";
+import AdminContactEnquiries from "./pages/AdminContactEnquiries";
+
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
 
+// HOME PAGE
 function HomePage() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const sectionId = location.state?.scrollTo;
+
+    const timer = setTimeout(() => {
+      if (sectionId) {
+        const section = document.getElementById(sectionId);
+
+        if (section) {
+          const navbarHeight = 100;
+
+          const sectionPosition =
+            section.getBoundingClientRect().top +
+            window.scrollY -
+            navbarHeight;
+
+          window.scrollTo({
+            top: sectionPosition,
+            behavior: "smooth",
+          });
+        }
+      } else {
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth",
+        });
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [location.key, location.state]);
+
   return (
     <>
       <main>
@@ -46,58 +88,118 @@ function HomePage() {
         <Events />
         <Contact />
       </main>
+
       <Footer />
     </>
   );
 }
 
+// MAIN APP
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
           <div className="app">
+
             <Navbar />
 
             <Routes>
-              {/* Home */}
+
+              {/* HOME */}
               <Route path="/" element={<HomePage />} />
 
-              {/* Events */}
+              {/* EVENTS */}
               <Route path="/events" element={<Events />} />
-              <Route path="/events/upcoming" element={<UpcomingEvents />} />
-              <Route path="/events/:eventId" element={<EventDetails />} />
-              <Route path="/events/gallery" element={<EventsGallery />} />
-              <Route path="/events/host" element={<HostEvent />} />
+
+              <Route
+                path="/events/upcoming"
+                element={<UpcomingEvents />}
+              />
+
+              <Route
+                path="/events/:eventId"
+                element={<EventDetails />}
+              />
+
+              <Route
+                path="/events/gallery"
+                element={<EventsGallery />}
+              />
+
+              <Route
+                path="/events/host"
+                element={<HostEvent />}
+              />
+
               <Route
                 path="/events/booking-guide"
                 element={<EventBookingGuide />}
               />
 
-              {/* Cart & Checkout */}
+              <Route
+                path="/event-payment/:token"
+                element={<EventPayment />}
+              />
+
+              {/* CART & CHECKOUT */}
               <Route path="/cart" element={<Cart />} />
-              <Route path="/checkout" element={<Checkout />} />
 
-              {/* Authentication */}
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+              <Route
+                path="/checkout"
+                element={<Checkout />}
+              />
 
-              {/* Admin */}
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/products" element={<AdminProducts />} />
-              <Route path="/admin/orders" element={<AdminOrders />} />
-              <Route path="/admin/reviews" element={<AdminReviews />} />
+              {/* AUTHENTICATION */}
+              <Route
+                path="/login"
+                element={<Login />}
+              />
+
+              <Route
+                path="/register"
+                element={<Register />}
+              />
+
+              {/* ADMIN */}
+              <Route
+                path="/admin"
+                element={<AdminDashboard />}
+              />
+
+              <Route
+                path="/admin/products"
+                element={<AdminProducts />}
+              />
+
+              <Route
+                path="/admin/orders"
+                element={<AdminOrders />}
+              />
+
+              <Route
+                path="/admin/reviews"
+                element={<AdminReviews />}
+              />
+
               <Route
                 path="/admin/event-enquiries"
                 element={<AdminEventEnquiries />}
               />
 
-              {/* Customer */}
+              <Route
+                path="/admin/contact-enquiries"
+                element={<AdminContactEnquiries />}
+              />
+
+              {/* CUSTOMER */}
               <Route
                 path="/customer-dashboard"
                 element={<CustomerDashboard />}
               />
+
             </Routes>
+
           </div>
         </CartProvider>
       </AuthProvider>

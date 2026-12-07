@@ -20,6 +20,8 @@ import {
   FaStar,
 } from "react-icons/fa";
 import "./HostEvent.css";
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const eventTypes = [
   {
@@ -104,19 +106,20 @@ function HostEvent() {
 
   const [openFaq, setOpenFaq] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [paymentLink, setPaymentLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+const handleChange = (e) => {
+  const { name, value } = e.target;
 
- 
+  setFormData((prev) => ({
+    ...prev,
+    [name]: value,
+  }));
+};
+
 const handleSubmit = async (e) => {
   e.preventDefault();
 
@@ -125,11 +128,20 @@ const handleSubmit = async (e) => {
     setError("");
 
     const response = await axios.post(
-      "http://localhost:5000/api/event-enquiries",
+      `${API_URL}/event-enquiries`,
       formData
     );
 
     if (response.data.success) {
+      const paymentToken = response.data.paymentToken;
+
+      if (!paymentToken) {
+        throw new Error("Payment token not received from server.");
+      }
+
+      const link = `${window.location.origin}/event-payment/${paymentToken}`;
+
+      setPaymentLink(link);
       setSubmitted(true);
 
       setFormData({
@@ -146,12 +158,14 @@ const handleSubmit = async (e) => {
   } catch (error) {
     setError(
       error.response?.data?.message ||
-      "Unable to submit enquiry. Please try again."
+        error.message ||
+        "Unable to submit enquiry. Please try again."
     );
   } finally {
     setLoading(false);
   }
 };
+
 
 
   return (
@@ -304,19 +318,47 @@ const handleSubmit = async (e) => {
           </div>
 
           <div className="host-form-card">
-            {submitted ? (
-              <div className="host-success-message">
-                <FaCheckCircle />
-                <h3>Enquiry Details Ready!</h3>
-                <p>
-                  Your event enquiry has been submitted successfully.
-                  Our team will contact you soon.
-                </p>
-                <button onClick={() => setSubmitted(false)}>
-                  Edit Your Details
-                </button>
-              </div>
-            ) : (
+       
+{submitted ? (
+  <div className="host-success-message">
+    <FaCheckCircle />
+
+    <h3>Enquiry Submitted Successfully!</h3>
+
+    <p>
+      Your event enquiry has been submitted successfully.
+      Our team will contact you soon.
+    </p>
+
+    {paymentLink && (
+      <div className="host-payment-link">
+        <h4>Your Event Payment Link</h4>
+
+        <p>
+          You can open this link to check your booking
+          advance amount and payment options.
+        </p>
+
+        <a
+          href={paymentLink}
+          className="host-submit-btn"
+        >
+          Open Payment Page <FaArrowRight />
+        </a>
+      </div>
+    )}
+
+    <button
+      onClick={() => {
+        setSubmitted(false);
+        setPaymentLink("");
+      }}
+    >
+      Submit Another Enquiry
+    </button>
+  </div>
+) : (
+
               <form onSubmit={handleSubmit}>
                 <h3>Event Enquiry Form</h3>
                 <p>Fill in the details below to get started.</p>

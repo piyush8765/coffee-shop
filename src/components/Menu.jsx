@@ -17,8 +17,8 @@ import frappeImage from "../assets/frappe.jpg";
 import latteImage from "../assets/latte.jpg";
 import mochaImage from "../assets/mocha.jpg";
 
-const API_URL = "http://localhost:5000/api";
-
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const productImages = {
   "americano.jpg": americanoImage,
   "cappuccino.jpg": cappuccinoImage,
@@ -32,6 +32,7 @@ const productImages = {
 
 const Menu = () => {
   const location = useLocation();
+
   const [products, setProducts] = useState([]);
   const [productReviews, setProductReviews] = useState({});
   const [loading, setLoading] = useState(true);
@@ -48,67 +49,68 @@ const Menu = () => {
   const [reviewError, setReviewError] = useState("");
   const [reviewSuccess, setReviewSuccess] = useState("");
 
-  const sliderRef = useRef(null);
+  const [addedProductId, setAddedProductId] = useState(null);
+
   const addFeedbackTimer = useRef(null);
-const [addedProductId, setAddedProductId] = useState(null);
-
-  
-// Automatically close review modal after 2 seconds
-useEffect(() => {
-  if (!reviewSuccess) return;
-
-  const timer = setTimeout(() => {
-    setSelectedProduct(null);
-    setReviewSuccess("");
-  }, 2000);
-
-  return () => clearTimeout(timer);
-}, [reviewSuccess]);
-
 
   const { addToCart } = useCart();
+  const { token, isLoggedIn } = useAuth();
+
+  // Automatically close review modal after success
+  useEffect(() => {
+    if (!reviewSuccess) return;
+
+    const timer = setTimeout(() => {
+      setSelectedProduct(null);
+      setReviewSuccess("");
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [reviewSuccess]);
+
+  // Clear cart feedback timer
+  useEffect(() => {
+    return () => {
+      if (addFeedbackTimer.current) {
+        clearTimeout(addFeedbackTimer.current);
+      }
+    };
+  }, []);
+
+  // Add product to cart
   const handleAddToCart = (product) => {
-  addToCart(product);
+    addToCart(product);
+    setAddedProductId(product._id);
 
-  setAddedProductId(product._id);
-
-  if (addFeedbackTimer.current) {
-    clearTimeout(addFeedbackTimer.current);
-  }
-
-  addFeedbackTimer.current = setTimeout(() => {
-    setAddedProductId(null);
-    addFeedbackTimer.current = null;
-  }, 1200);
-};
-
-useEffect(() => {
-  return () => {
     if (addFeedbackTimer.current) {
       clearTimeout(addFeedbackTimer.current);
     }
+
+    addFeedbackTimer.current = setTimeout(() => {
+      setAddedProductId(null);
+      addFeedbackTimer.current = null;
+    }, 1200);
   };
-}, []);
-  const { token, isLoggedIn } = useAuth();
+
   // Handle category selection from Navbar dropdown
-useEffect(() => {
-  const requestedCategory = location.state?.menuCategory;
+  useEffect(() => {
+    const requestedCategory = location.state?.menuCategory;
 
-  if (!requestedCategory) return;
+    if (!requestedCategory) return;
 
-  setSelectedCategory(
-    requestedCategory === "All Coffee" ? "All" : requestedCategory
-  );
+    setSelectedCategory(
+      requestedCategory === "All Coffee" ? "All" : requestedCategory
+    );
 
-  const timer = setTimeout(() => {
-    document.getElementById("menu")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }, 150);
+    const timer = setTimeout(() => {
+      document.getElementById("menu")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 150);
 
-  return () => clearTimeout(timer);
-}, [location.key, location.state]);
+    return () => clearTimeout(timer);
+  }, [location.key, location.state]);
 
   // Fetch products
   useEffect(() => {
@@ -217,47 +219,30 @@ useEffect(() => {
   }, [products]);
 
   // Normalize category names
-const normalizeCategory = (category) =>
-  String(category || "")
-    .toLowerCase()
-    .replace(/\s*coffee\s*/g, "")
-    .trim();
+  const normalizeCategory = (category) =>
+    String(category || "")
+      .toLowerCase()
+      .replace(/\s*coffee\s*/g, "")
+      .trim();
 
-// Search and category filtering
-const filteredProducts = useMemo(() => {
-  return products.filter((product) => {
-    const search = searchTerm.toLowerCase().trim();
+  // Search and category filtering
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const search = searchTerm.toLowerCase().trim();
 
-    const matchesSearch =
-      product.name?.toLowerCase().includes(search) ||
-      product.description?.toLowerCase().includes(search) ||
-      product.category?.toLowerCase().includes(search);
+      const matchesSearch =
+        product.name?.toLowerCase().includes(search) ||
+        product.description?.toLowerCase().includes(search) ||
+        product.category?.toLowerCase().includes(search);
 
-    const matchesCategory =
-      selectedCategory === "All" ||
-      normalizeCategory(product.category) ===
-        normalizeCategory(selectedCategory);
+      const matchesCategory =
+        selectedCategory === "All" ||
+        normalizeCategory(product.category) ===
+          normalizeCategory(selectedCategory);
 
-    return matchesSearch && matchesCategory;
-  });
-}, [products, searchTerm, selectedCategory]);
-
-  // Slider controls
-  const scrollMenu = (direction) => {
-    const slider = sliderRef.current;
-    if (!slider) return;
-
-    const card = slider.querySelector(".menu-card");
-    if (!card) return;
-
-    const gap = 20;
-    const amount = card.getBoundingClientRect().width + gap;
-
-    slider.scrollBy({
-      left: direction * amount,
-      behavior: "smooth",
+      return matchesSearch && matchesCategory;
     });
-  };
+  }, [products, searchTerm, selectedCategory]);
 
   // Open review modal
   const openReviewModal = (product) => {
@@ -310,7 +295,9 @@ const filteredProducts = useMemo(() => {
       );
 
       if (response.data.success) {
-        setReviewSuccess("Your review has been submitted successfully!");
+        setReviewSuccess(
+          "Your review has been submitted successfully!"
+        );
 
         // Refresh reviews for this product
         const updatedResponse = await axios.get(
@@ -406,53 +393,30 @@ const filteredProducts = useMemo(() => {
                 type="button"
                 key={category}
                 className={`menu-filter-btn ${
-  normalizeCategory(selectedCategory) ===
-  normalizeCategory(category)
-    ? "active"
-    : ""
-}`}
+                  normalizeCategory(selectedCategory) ===
+                  normalizeCategory(category)
+                    ? "active"
+                    : ""
+                }`}
                 onClick={() => setSelectedCategory(category)}
               >
                 {category}
               </button>
             ))}
           </div>
+
           {/* Selected Category */}
-<div className="menu-selected-category">
-  <span className="selected-category-dot"></span>
-  <span>
-    Currently Exploring:{" "}
-    <strong>
-      {selectedCategory === "All" ? "All Coffee" : selectedCategory}
-    </strong>
-  </span>
-</div>
+          <div className="menu-selected-category">
+            <span className="selected-category-dot"></span>
 
-          {/* Slider Header */}
-          <div className="menu-slider-header">
-            <span className="slider-label">
-              EXPLORE OUR COFFEE
+            <span>
+              Currently Exploring:{" "}
+              <strong>
+                {selectedCategory === "All"
+                  ? "All Coffee"
+                  : selectedCategory}
+              </strong>
             </span>
-
-            <div className="menu-arrows">
-              <button
-                type="button"
-                className="menu-arrow"
-                onClick={() => scrollMenu(-1)}
-                aria-label="Previous coffee"
-              >
-                ‹
-              </button>
-
-              <button
-                type="button"
-                className="menu-arrow"
-                onClick={() => scrollMenu(1)}
-                aria-label="Next coffee"
-              >
-                ›
-              </button>
-            </div>
           </div>
 
           <p className="menu-result-count">
@@ -463,6 +427,7 @@ const filteredProducts = useMemo(() => {
             <div className="menu-message menu-no-results">
               <span>☕</span>
               <h3>No Coffee Found</h3>
+
               <p>
                 Try another search or select a different category.
               </p>
@@ -478,134 +443,117 @@ const filteredProducts = useMemo(() => {
               </button>
             </div>
           ) : (
-            <>
-              {/* Product Slider */}
-              <div className="menu-slider" ref={sliderRef}>
-                {filteredProducts.map((product) => {
-                  const productImage = getImage(product.image);
+            /* Product Grid */
+            <div className="menu-slider" >
+              {filteredProducts.map((product) => {
+                const productImage = getImage(product.image);
 
-                  const isAvailable =
-                    product.isAvailable && product.stock > 0;
+                const isAvailable =
+                  product.isAvailable && product.stock > 0;
 
-                  const ratingData = productReviews[product._id] || {
-                    averageRating: 0,
-                    totalReviews: 0,
-                  };
+                const ratingData = productReviews[product._id] || {
+                  averageRating: 0,
+                  totalReviews: 0,
+                  reviews: [],
+                };
 
-                  return (
-                    <article
-  className={`menu-card ${
-    addedProductId === product._id ? "added-to-cart" : ""
-  }`}
-  key={product._id}
->
-                      <div className="menu-card-image">
-                        {productImage ? (
-                          <img
-                            src={productImage}
-                            alt={product.name}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="image-placeholder">
-                            ☕
-                          </div>
-                        )}
+                return (
+                  <article
+                    className={`menu-card ${
+                      addedProductId === product._id
+                        ? "added-to-cart"
+                        : ""
+                    }`}
+                    key={product._id}
+                  >
+                    {/* Product Image */}
+                    <div className="menu-card-image">
+                      {productImage ? (
+                        <img
+                          src={productImage}
+                          alt={product.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="image-placeholder">
+                          ☕
+                        </div>
+                      )}
 
-                        <span className="menu-category">
-                          {product.category}
+                      <span className="menu-category">
+                        {product.category}
+                      </span>
+
+                      {/* Rating Badge */}
+                      <div className="menu-rating-badge">
+                        <span>★</span>
+
+                        {ratingData.totalReviews > 0
+                          ? ratingData.averageRating.toFixed(1)
+                          : "New"}
+                      </div>
+
+                      {!isAvailable && (
+                        <span className="stock-label">
+                          Out of Stock
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Product Details */}
+                    <div className="menu-card-content">
+                      <div className="menu-card-info">
+                        <h3>{product.name}</h3>
+                      </div>
+
+                      <p className="menu-description">
+                        {product.description ||
+                          "Freshly prepared with premium coffee beans."}
+                      </p>
+
+                      {/* Price and Buttons */}
+                      <div className="menu-card-actions">
+                        <span className="menu-price">
+                          ₹{product.price}
                         </span>
 
-                        {!isAvailable && (
-                          <span className="stock-label">
-                            Out of Stock
-                          </span>
-                        )}
-                      </div>
+                        <div className="menu-action-buttons">
+                          <button
+                            type="button"
+                            className={`menu-order-btn ${
+                              addedProductId === product._id
+                                ? "item-added"
+                                : ""
+                            }`}
+                            disabled={!isAvailable}
+                            onClick={() => handleAddToCart(product)}
+                          >
+                            {!isAvailable
+                              ? "Unavailable"
+                              : addedProductId === product._id
+                              ? "✓ Added!"
+                              : "Add to Cart"}
 
-                      <div className="menu-card-content">
-                        <div className="menu-card-info">
-                          <h3>{product.name}</h3>
+                            {isAvailable &&
+                              addedProductId !== product._id && (
+                                <span>+</span>
+                              )}
+                          </button>
 
-                          <span className="menu-price">
-                            ₹{product.price}
-                          </span>
+                          <button
+                            type="button"
+                            className="menu-review-btn"
+                            onClick={() => openReviewModal(product)}
+                          >
+                            Review
+                          </button>
                         </div>
-
-                        {/* Rating */}
-                        <div className="menu-product-rating">
-                          <span className="rating-stars">
-                            {ratingData.totalReviews > 0
-                              ? "★".repeat(
-                                  Math.round(ratingData.averageRating)
-                                ) +
-                                "☆".repeat(
-                                  5 -
-                                    Math.round(ratingData.averageRating)
-                                )
-                              : "☆☆☆☆☆"}
-                          </span>
-
-                          {ratingData.totalReviews > 0 ? (
-                            <>
-                              <span className="rating-value">
-                                {ratingData.averageRating.toFixed(1)}
-                              </span>
-
-                              <span className="rating-count">
-                                ({ratingData.totalReviews} reviews)
-                              </span>
-                            </>
-                          ) : (
-                            <span className="rating-count">
-                              No reviews yet
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="menu-description">
-                          {product.description ||
-                            "Freshly prepared with premium coffee beans."}
-                        </p>
-
-                       <button
-  type="button"
-  className={`menu-order-btn ${
-    addedProductId === product._id ? "item-added" : ""
-  }`}
-  disabled={!isAvailable}
-  onClick={() => handleAddToCart(product)}
->
-  {!isAvailable
-    ? "Unavailable"
-    : addedProductId === product._id
-    ? "✓ Added!"
-    : "Add to Cart"}
-
-  {isAvailable && addedProductId !== product._id && (
-    <span>+</span>
-  )}
-</button>
-
-                        <button
-                          type="button"
-                          className="menu-review-btn"
-                          onClick={() => openReviewModal(product)}
-                        >
-                          Write a Review
-                        </button>
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="menu-scroll-hint">
-                <span className="scroll-line"></span>
-                <span>USE ARROWS TO EXPLORE MORE</span>
-                <span className="scroll-line"></span>
-              </div>
-            </>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           )}
         </div>
       )}
@@ -650,7 +598,9 @@ const filteredProducts = useMemo(() => {
                     <button
                       type="button"
                       key={star}
-                      className={star <= reviewRating ? "active" : ""}
+                      className={
+                        star <= reviewRating ? "active" : ""
+                      }
                       onClick={() => setReviewRating(star)}
                       disabled={reviewLoading}
                       aria-label={`${star} stars`}

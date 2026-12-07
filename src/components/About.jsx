@@ -5,94 +5,89 @@ import aboutImage from "../assets/coffee-about.png";
 
 const About = () => {
   return (
-    <section className="about-section" id="about">
+<section id="about" className="about-section">      <div className="about-container">
 
-      <div className="about-container">
-
-        {/* Left Image */}
-        <div className="about-visual">
-
-          <div className="about-image-frame">
-            <img
-              src={aboutImage}
-              alt="Coffee being freshly prepared in our cafe"
-            />
-          </div>
-
-          <div className="about-experience">
-            <span className="experience-number">10+</span>
-            <div>
-              <strong>Years of</strong>
-              <strong>Coffee Passion</strong>
-            </div>
-          </div>
-
-          <div className="about-image-decoration"></div>
-
-        </div>
-
-        {/* Right Content */}
+        {/* LEFT CONTENT */}
         <div className="about-content">
 
-          <span className="about-subtitle">
-            <span></span>
-            OUR STORY
-          </span>
+          <span className="about-label">OUR STORY</span>
 
           <h2>
             More Than Coffee,
-            <em>It's an Experience.</em>
+            <br />
+            <span>It's an Experience.</span>
           </h2>
 
           <p className="about-intro">
-            Great coffee brings people together. We believe every
-            cup should tell a story of passion, quality and care.
+            Every cup tells a story of passion, quality and love.
           </p>
 
           <p className="about-description">
-            From carefully selected coffee beans to every
-            handcrafted cup, we focus on creating moments
-            worth remembering. Whether you need a peaceful
-            morning or a place to connect with friends,
-            our cafe welcomes you.
+            We believe coffee is more than just a beverage. It's a
+            beautiful experience that brings people together.
+            From carefully selected beans to every freshly brewed
+            cup, we put our heart into everything we serve.
           </p>
 
-          {/* Highlights */}
           <div className="about-features">
 
             <div className="about-feature">
-              <span className="feature-icon">✦</span>
+              <div className="about-feature-icon">✦</div>
               <div>
-                <h4>Premium Coffee Beans</h4>
-                <p>Carefully selected quality beans.</p>
+                <h3>Premium Quality</h3>
+                <p>Finest coffee beans and fresh ingredients.</p>
               </div>
             </div>
 
             <div className="about-feature">
-              <span className="feature-icon">☕</span>
+              <div className="about-feature-icon">☕</div>
               <div>
-                <h4>Made With Passion</h4>
-                <p>Every cup freshly prepared for you.</p>
+                <h3>Made With Passion</h3>
+                <p>Every cup crafted with care and perfection.</p>
               </div>
             </div>
 
           </div>
 
           <a href="#menu" className="about-button">
-            Discover Our Menu
-            <span>↗</span>
+            Discover Our Menu <span>↗</span>
           </a>
+
+        </div>
+
+        {/* RIGHT IMAGE */}
+        <div className="about-visual">
+
+          <div className="about-image-wrap">
+            <img
+              src={aboutImage}
+              alt="Premium freshly brewed coffee"
+            />
+
+            <div className="about-image-overlay"></div>
+
+            <div className="about-image-text">
+              <span>THE PERFECT BLEND</span>
+              <h3>Crafted with<br />Passion.</h3>
+            </div>
+          </div>
+
+          <div className="about-experience-badge">
+            <strong>10+</strong>
+            <span>YEARS OF<br />PASSION</span>
+          </div>
+
+          <div className="about-image-decoration"></div>
 
         </div>
 
       </div>
 
-      {/* Bottom Brand Statement */}
       <div className="about-bottom">
         <span>GOOD COFFEE</span>
-        <span className="about-bottom-dot">✦</span>
+        <i>✦</i>
         <span>GOOD PEOPLE</span>
-        <span className="about-bottom-dot">✦</span>
+        <i>✦</i>
         <span>GOOD MOMENTS</span>
       </div>
 

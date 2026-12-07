@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 
-const API_URL = "http://localhost:5000/api/admin/products";
-
+const API_URL = `${
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+}/admin/products`;
 const initialForm = {
   name: "",
   description: "",
@@ -570,9 +571,10 @@ const AdminProducts = () => {
 
                     <td>
                       <span className="admin-product-status">
-                        {product.isAvailable
-                          ? "Available"
-                          : "Unavailable"}
+                        {product.isAvailable && Number(product.stock) > 0
+                         ? "Available"
+                         : "Unavailable"}
+
                       </span>
                     </td>
 

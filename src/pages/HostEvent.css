@@ -983,3 +983,31 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+
+.host-payment-link {
+  margin: 25px 0;
+  padding: 22px;
+  background: #f5f0e1;
+  border: 1px solid #e5d6bd;
+  border-radius: 12px;
+}
+
+.host-payment-link h4 {
+  color: #3f181c;
+  margin-bottom: 10px;
+}
+
+.host-payment-link p {
+  color: #765b50;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.host-payment-link a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}

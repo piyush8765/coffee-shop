@@ -1,8 +1,8 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./Navbar.css";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
@@ -11,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCartShopping,
   faChevronDown,
+  faUser,
 } from "@fortawesome/free-solid-svg-icons";
 
 const Navbar = () => {
@@ -19,28 +20,88 @@ const Navbar = () => {
   const [coffeeMenuOpen, setCoffeeMenuOpen] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { cartCount } = useCart();
   const { user, logout, isLoggedIn } = useAuth();
 
+  const dashboardPath =
+    user?.role === "admin" ? "/admin" : "/customer-dashboard";
+
+  // LOCK BACKGROUND SCROLL ON MOBILE
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  // CLOSE ALL MENUS
   const closeMenu = () => {
     setMenuOpen(false);
     setEventsMenuOpen(false);
     setCoffeeMenuOpen(false);
   };
 
-  const handleHomeSection = (sectionId) => {
+  // SCROLL TO HOME TOP
+  const handleHomeClick = () => {
     closeMenu();
 
-    if (window.location.pathname !== "/") {
-      navigate("/", { state: { scrollTo: sectionId } });
+    if (location.pathname !== "/") {
+      navigate("/");
     } else {
-      document.getElementById(sectionId)?.scrollIntoView({
+      window.scrollTo({
+        top: 0,
         behavior: "smooth",
       });
     }
   };
 
+  // LOGO CLICK
+  const handleLogoClick = () => {
+    closeMenu();
+
+    if (location.pathname !== "/") {
+      navigate("/");
+    } else {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  // HOME SECTION NAVIGATION
+  const handleHomeSection = (sectionId) => {
+    closeMenu();
+
+    if (location.pathname !== "/") {
+      navigate("/", {
+        state: {
+          scrollTo: sectionId,
+        },
+      });
+    } else {
+      const section = document.getElementById(sectionId);
+
+      if (section) {
+        const navbarHeight = 100;
+
+        const sectionPosition =
+          section.getBoundingClientRect().top +
+          window.scrollY -
+          navbarHeight;
+
+        window.scrollTo({
+          top: sectionPosition,
+          behavior: "smooth",
+        });
+      }
+    }
+  };
+
+  // COFFEE CATEGORY NAVIGATION
   const handleCoffeeCategory = (category) => {
     closeMenu();
 
@@ -52,24 +113,59 @@ const Navbar = () => {
     });
   };
 
+  // LOGOUT
   const handleLogout = () => {
     logout();
     closeMenu();
     navigate("/");
   };
 
+  // CART
   const handleCartClick = () => {
     closeMenu();
     navigate("/cart");
   };
 
+  // DASHBOARD
+  const handleDashboardClick = () => {
+    closeMenu();
+    navigate(dashboardPath);
+  };
+
   return (
     <header className="navbar">
+
       <nav className="navbar-container">
 
-        {/* Logo */}
-        <Link to="/" className="navbar-logo" onClick={closeMenu}>
-          <span className="logo-icon">☕</span>
+        {/* LOGO */}
+        <Link
+          to="/"
+          className="navbar-logo"
+          onClick={handleLogoClick}
+        >
+          <span className="logo-icon">
+            <svg
+              viewBox="0 0 64 64"
+              width="28"
+              height="28"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g
+                stroke="#F5F0E1"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 27H46V40C46 49 39 55 30 55C21 55 14 49 14 40V27Z" />
+                <path d="M46 31H50C59 31 59 45 50 45H46" />
+                <path d="M20 21C16 16 24 13 20 8" />
+                <path d="M31 21C27 16 35 13 31 8" />
+                <path d="M42 21C38 16 46 13 42 8" />
+                <path d="M9 58H55" />
+              </g>
+            </svg>
+          </span>
 
           <span className="logo-text">
             <strong>Coffee</strong>
@@ -77,27 +173,73 @@ const Navbar = () => {
           </span>
         </Link>
 
-        {/* Mobile Toggle */}
-        <button
-          className={`menu-toggle ${menuOpen ? "active" : ""}`}
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={menuOpen}
-          type="button"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
+        {/* MOBILE HEADER ACTIONS */}
+        <div className="mobile-header-actions">
 
-        {/* Navigation */}
+          {/* DASHBOARD ICON */}
+          {isLoggedIn && (
+            <button
+              className="mobile-dashboard-btn"
+              onClick={handleDashboardClick}
+              type="button"
+              aria-label="Open Dashboard"
+              title="Dashboard"
+            >
+              <FontAwesomeIcon icon={faUser} />
+            </button>
+          )}
+
+          {/* CART ICON */}
+          <button
+            className="mobile-cart-btn"
+            onClick={handleCartClick}
+            type="button"
+            aria-label={`Shopping cart with ${cartCount} items`}
+          >
+            <FontAwesomeIcon icon={faCartShopping} />
+            <span className="mobile-cart-count">
+              {cartCount}
+            </span>
+          </button>
+
+          {/* HAMBURGER */}
+          <button
+            className={`menu-toggle ${menuOpen ? "active" : ""}`}
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            type="button"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
+        </div>
+
+        {/* BACKDROP */}
+        <div
+          className={`navbar-backdrop ${menuOpen ? "show" : ""}`}
+          onClick={closeMenu}
+          aria-hidden="true"
+        />
+
+        {/* NAVIGATION PANEL */}
         <div className={`navbar-dropdown ${menuOpen ? "show" : ""}`}>
+
           <ul className="navbar-links">
 
+            {/* HOME */}
             <li>
-              <Link to="/" onClick={closeMenu}>Home</Link>
+              <Link
+                to="/"
+                onClick={handleHomeClick}
+              >
+                Home
+              </Link>
             </li>
 
+            {/* ABOUT */}
             <li>
               <a
                 href="/#about"
@@ -110,10 +252,11 @@ const Navbar = () => {
               </a>
             </li>
 
-            {/* Menu Dropdown */}
+            {/* COFFEE MENU DROPDOWN */}
             <li className="events-nav-item menu-nav-item">
 
               <div className="events-nav-link">
+
                 <a
                   href="/#menu"
                   onClick={(e) => {
@@ -126,15 +269,19 @@ const Navbar = () => {
 
                 <button
                   className={`events-dropdown-toggle ${
-                         coffeeMenuOpen ? "active" : ""
-                       }`}
+                    coffeeMenuOpen ? "active" : ""
+                  }`}
                   type="button"
-                  onClick={() => setCoffeeMenuOpen(!coffeeMenuOpen)}
+                  onClick={() => {
+                    setCoffeeMenuOpen(!coffeeMenuOpen);
+                    setEventsMenuOpen(false);
+                  }}
                   aria-label="Toggle Coffee Menu submenu"
                   aria-expanded={coffeeMenuOpen}
                 >
                   <FontAwesomeIcon icon={faChevronDown} />
                 </button>
+
               </div>
 
               <ul
@@ -142,53 +289,28 @@ const Navbar = () => {
                   coffeeMenuOpen ? "events-submenu-show" : ""
                 }`}
               >
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleCoffeeCategory("All Coffee")}
-                  >
-                    <span>01</span> All Coffee
-                  </button>
-                </li>
-
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleCoffeeCategory("Hot Coffee")}
-                  >
-                    <span>02</span> Hot Coffee
-                  </button>
-                </li>
-
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleCoffeeCategory("Cold Coffee")}
-                  >
-                    <span>03</span> Cold Coffee
-                  </button>
-                </li>
-
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleCoffeeCategory("Black Coffee")}
-                  >
-                    <span>04</span> Black Coffee
-                  </button>
-                </li>
-
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleCoffeeCategory("Special Coffee")}
-                  >
-                    <span>05</span> Special Coffee
-                  </button>
-                </li>
+                {[
+                  "All Coffee",
+                  "Hot Coffee",
+                  "Cold Coffee",
+                  "Black Coffee",
+                  "Special Coffee",
+                ].map((category, index) => (
+                  <li key={category}>
+                    <button
+                      type="button"
+                      onClick={() => handleCoffeeCategory(category)}
+                    >
+                      <span>0{index + 1}</span>
+                      {category}
+                    </button>
+                  </li>
+                ))}
               </ul>
+
             </li>
 
+            {/* GALLERY */}
             <li>
               <a
                 href="/#gallery"
@@ -201,25 +323,33 @@ const Navbar = () => {
               </a>
             </li>
 
-            {/* Events Dropdown */}
+            {/* EVENTS DROPDOWN */}
             <li className="events-nav-item">
 
               <div className="events-nav-link">
-                <Link to="/events" onClick={closeMenu}>
+
+                <Link
+                  to="/events"
+                  onClick={closeMenu}
+                >
                   Events
                 </Link>
 
                 <button
                   className={`events-dropdown-toggle ${
-                     coffeeMenuOpen ? "active" : ""
-                      }`}
+                    eventsMenuOpen ? "active" : ""
+                  }`}
                   type="button"
-                  onClick={() => setEventsMenuOpen(!eventsMenuOpen)}
+                  onClick={() => {
+                    setEventsMenuOpen(!eventsMenuOpen);
+                    setCoffeeMenuOpen(false);
+                  }}
                   aria-label="Toggle Events submenu"
                   aria-expanded={eventsMenuOpen}
                 >
                   <FontAwesomeIcon icon={faChevronDown} />
                 </button>
+
               </div>
 
               <ul
@@ -227,6 +357,7 @@ const Navbar = () => {
                   eventsMenuOpen ? "events-submenu-show" : ""
                 }`}
               >
+
                 <li>
                   <Link to="/events" onClick={closeMenu}>
                     <span>01</span> Events Home
@@ -256,9 +387,12 @@ const Navbar = () => {
                     <span>05</span> Booking Guide & FAQs
                   </Link>
                 </li>
+
               </ul>
+
             </li>
 
+            {/* CONTACT */}
             <li>
               <a
                 href="/#contact"
@@ -273,7 +407,28 @@ const Navbar = () => {
 
           </ul>
 
-          {/* Actions */}
+          {/* MOBILE USER PROFILE */}
+          {isLoggedIn && (
+            <div className="mobile-user-profile">
+
+              <div className="mobile-user-avatar">
+                <FontAwesomeIcon icon={faUser} />
+              </div>
+
+              <div className="mobile-user-details">
+                <strong>Hi, {user?.name}</strong>
+
+                <span>
+                  {user?.role === "admin"
+                    ? "Administrator"
+                    : "Customer"}
+                </span>
+              </div>
+
+            </div>
+          )}
+
+          {/* USER ACTIONS */}
           <div className="navbar-actions">
 
             {isLoggedIn ? (
@@ -285,10 +440,7 @@ const Navbar = () => {
                 {user?.role === "admin" && (
                   <button
                     className="login-btn"
-                    onClick={() => {
-                      closeMenu();
-                      navigate("/admin");
-                    }}
+                    onClick={handleDashboardClick}
                     type="button"
                   >
                     Admin Dashboard
@@ -298,10 +450,7 @@ const Navbar = () => {
                 {user?.role === "customer" && (
                   <button
                     className="login-btn"
-                    onClick={() => {
-                      closeMenu();
-                      navigate("/customer-dashboard");
-                    }}
+                    onClick={handleDashboardClick}
                     type="button"
                   >
                     My Dashboard
@@ -329,7 +478,7 @@ const Navbar = () => {
               </button>
             )}
 
-            {/* Cart */}
+            {/* DESKTOP CART */}
             <button
               className="cart-btn"
               onClick={handleCartClick}
@@ -337,12 +486,17 @@ const Navbar = () => {
             >
               <FontAwesomeIcon icon={faCartShopping} />
               Cart
-              <span className="cart-count">{cartCount}</span>
+              <span className="cart-count">
+                {cartCount}
+              </span>
             </button>
 
           </div>
+
         </div>
+
       </nav>
+
     </header>
   );
 };

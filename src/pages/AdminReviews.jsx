@@ -3,8 +3,18 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 
-const API_URL = "http://localhost:5000/api";
+import {
+  FaComments,
+  FaStar,
+  FaCheckCircle,
+  FaEyeSlash,
+  FaCoffee,
+  FaSyncAlt,
+  FaTrash,
+} from "react-icons/fa";
 
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const AdminReviews = () => {
   const { token } = useAuth();
 
@@ -32,7 +42,7 @@ const AdminReviews = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Reviews load nahi ho paye."
+          "Reviews load nahi ho paye."
       );
     } finally {
       setLoading(false);
@@ -78,7 +88,7 @@ const AdminReviews = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Review status update nahi hua."
+          "Review status update nahi hua."
       );
     } finally {
       setActionId(null);
@@ -116,7 +126,7 @@ const AdminReviews = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Review delete nahi hua."
+          "Review delete nahi hua."
       );
     } finally {
       setActionId(null);
@@ -139,9 +149,34 @@ const AdminReviews = () => {
 
   const hiddenCount = reviews.length - approvedCount;
 
+  const stats = [
+    {
+      title: "Total Reviews",
+      value: reviews.length,
+      icon: <FaComments />,
+    },
+    {
+      title: "Average Rating",
+      value: `${averageRating}/5`,
+      icon: <FaStar />,
+    },
+    {
+      title: "Approved Reviews",
+      value: approvedCount,
+      icon: <FaCheckCircle />,
+    },
+    {
+      title: "Hidden Reviews",
+      value: hiddenCount,
+      icon: <FaEyeSlash />,
+    },
+  ];
+
   return (
     <div style={styles.page}>
       <div style={styles.container}>
+
+        {/* HEADER */}
         <div style={styles.header}>
           <div>
             <h1 style={styles.heading}>Review Management</h1>
@@ -155,39 +190,29 @@ const AdminReviews = () => {
             onClick={fetchReviews}
             disabled={loading}
           >
-            ↻ Refresh
+            <FaSyncAlt />
+            {loading ? "Loading..." : "Refresh"}
           </button>
         </div>
 
         {error && <div style={styles.error}>{error}</div>}
         {message && <div style={styles.success}>{message}</div>}
 
+        {/* STATISTICS */}
         <div style={styles.statsGrid}>
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>💬</span>
-            <p>Total Reviews</p>
-            <h2>{reviews.length}</h2>
-          </div>
+          {stats.map((stat) => (
+            <div style={styles.statCard} key={stat.title}>
+              <span style={styles.statIcon}>
+                {stat.icon}
+              </span>
 
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>⭐</span>
-            <p>Average Rating</p>
-            <h2>{averageRating}/5</h2>
-          </div>
-
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>✅</span>
-            <p>Approved Reviews</p>
-            <h2>{approvedCount}</h2>
-          </div>
-
-          <div style={styles.statCard}>
-            <span style={styles.statIcon}>🙈</span>
-            <p>Hidden Reviews</p>
-            <h2>{hiddenCount}</h2>
-          </div>
+              <p>{stat.title}</p>
+              <h2>{stat.value}</h2>
+            </div>
+          ))}
         </div>
 
+        {/* CUSTOMER REVIEWS */}
         <div style={styles.listHeader}>
           <h2>Customer Reviews</h2>
           <span>{reviews.length} Reviews</span>
@@ -197,7 +222,7 @@ const AdminReviews = () => {
           <p style={styles.centerText}>Loading reviews...</p>
         ) : reviews.length === 0 ? (
           <div style={styles.empty}>
-            <span style={{ fontSize: "45px" }}>☕</span>
+            <FaCoffee style={styles.emptyIcon} />
             <h3>No Reviews Found</h3>
             <p>Customer reviews will appear here.</p>
           </div>
@@ -231,6 +256,7 @@ const AdminReviews = () => {
                   </span>
                 </div>
 
+                {/* PRODUCT */}
                 <div style={styles.productBox}>
                   {review.product?.image && (
                     <img
@@ -251,6 +277,7 @@ const AdminReviews = () => {
                     <strong>
                       {review.product?.name || "Product Deleted"}
                     </strong>
+
                     {review.product?.price != null && (
                       <p style={styles.productPrice}>
                         ₹{review.product.price}
@@ -259,11 +286,13 @@ const AdminReviews = () => {
                   </div>
                 </div>
 
+                {/* RATING */}
                 <div style={styles.rating}>
                   {"★".repeat(review.rating)}
                   <span style={styles.emptyStars}>
                     {"★".repeat(5 - review.rating)}
                   </span>
+
                   <span style={styles.ratingNumber}>
                     ({review.rating}/5)
                   </span>
@@ -277,6 +306,7 @@ const AdminReviews = () => {
                   {new Date(review.createdAt).toLocaleString()}
                 </p>
 
+                {/* ACTIONS */}
                 <div style={styles.actions}>
                   <button
                     style={{
@@ -300,6 +330,7 @@ const AdminReviews = () => {
                     onClick={() => handleDelete(review._id)}
                     disabled={actionId === review._id}
                   >
+                    <FaTrash />
                     Delete
                   </button>
                 </div>
@@ -319,10 +350,12 @@ const styles = {
     padding: "120px 5% 50px",
     color: "#291914",
   },
+
   container: {
     maxWidth: "1200px",
     margin: "auto",
   },
+
   header: {
     display: "flex",
     justifyContent: "space-between",
@@ -331,15 +364,21 @@ const styles = {
     flexWrap: "wrap",
     marginBottom: "30px",
   },
+
   heading: {
     fontSize: "32px",
     margin: "0 0 8px",
   },
+
   subtitle: {
     color: "#765B50",
     margin: 0,
   },
+
   refreshButton: {
+    display: "flex",
+    alignItems: "center",
+    gap: "9px",
     padding: "12px 20px",
     background: "#3F181C",
     color: "#fff",
@@ -348,21 +387,34 @@ const styles = {
     cursor: "pointer",
     fontWeight: "600",
   },
+
   statsGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
     gap: "18px",
     marginBottom: "35px",
   },
+
   statCard: {
     background: "#fff",
     padding: "22px",
     borderRadius: "14px",
     boxShadow: "0 4px 15px rgba(41,25,20,0.07)",
   },
+
   statIcon: {
-    fontSize: "27px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "42px",
+    height: "42px",
+    borderRadius: "10px",
+    background: "#EA8D1520",
+    color: "#EA8D15",
+    fontSize: "23px",
+    marginBottom: "12px",
   },
+
   listHeader: {
     display: "flex",
     justifyContent: "space-between",
@@ -370,33 +422,39 @@ const styles = {
     flexWrap: "wrap",
     marginBottom: "20px",
   },
+
   reviewList: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
     gap: "20px",
   },
+
   reviewCard: {
     background: "#fff",
     padding: "23px",
     borderRadius: "14px",
     boxShadow: "0 4px 15px rgba(41,25,20,0.07)",
   },
+
   reviewTop: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "flex-start",
     gap: "10px",
   },
+
   customerName: {
     margin: "0 0 5px",
     fontSize: "18px",
   },
+
   email: {
     color: "#765B50",
     fontSize: "13px",
     margin: 0,
     wordBreak: "break-word",
   },
+
   badge: {
     padding: "6px 11px",
     borderRadius: "20px",
@@ -404,6 +462,7 @@ const styles = {
     fontWeight: "700",
     whiteSpace: "nowrap",
   },
+
   productBox: {
     display: "flex",
     alignItems: "center",
@@ -413,48 +472,57 @@ const styles = {
     background: "#F9F6EE",
     borderRadius: "10px",
   },
+
   productImage: {
     width: "55px",
     height: "55px",
     objectFit: "cover",
     borderRadius: "8px",
   },
+
   productPrice: {
     color: "#765B50",
     margin: "5px 0 0",
     fontSize: "13px",
   },
+
   rating: {
     color: "#EA8D15",
     fontSize: "21px",
     marginTop: "16px",
     letterSpacing: "2px",
   },
+
   emptyStars: {
     color: "#D8D0C4",
   },
+
   ratingNumber: {
     color: "#765B50",
     fontSize: "12px",
     letterSpacing: 0,
     marginLeft: "8px",
   },
+
   comment: {
     lineHeight: 1.6,
     color: "#4D3931",
     margin: "12px 0",
     wordBreak: "break-word",
   },
+
   date: {
     color: "#927E73",
     fontSize: "12px",
   },
+
   actions: {
     display: "flex",
     gap: "10px",
     flexWrap: "wrap",
     marginTop: "18px",
   },
+
   statusButton: {
     flex: 1,
     minWidth: "130px",
@@ -465,7 +533,12 @@ const styles = {
     cursor: "pointer",
     fontWeight: "600",
   },
+
   deleteButton: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
     padding: "11px 18px",
     background: "#B3261E",
     color: "#fff",
@@ -474,16 +547,24 @@ const styles = {
     cursor: "pointer",
     fontWeight: "600",
   },
+
   centerText: {
     textAlign: "center",
     padding: "50px",
   },
+
   empty: {
     textAlign: "center",
     background: "#fff",
     padding: "55px 20px",
     borderRadius: "14px",
   },
+
+  emptyIcon: {
+    fontSize: "40px",
+    color: "#765B50",
+  },
+
   error: {
     background: "#FCE8E6",
     color: "#B3261E",
@@ -491,6 +572,7 @@ const styles = {
     borderRadius: "8px",
     marginBottom: "15px",
   },
+
   success: {
     background: "#E5F5E9",
     color: "#26733B",

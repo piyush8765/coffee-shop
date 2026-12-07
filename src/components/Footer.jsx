@@ -1,5 +1,6 @@
 
 import React from "react";
+
 import {
   FaInstagram,
   FaFacebookF,
@@ -17,26 +18,30 @@ const Footer = () => {
 
       {/* Decorative Wave */}
       <div className="footer-wave">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
-
+        <svg
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Gold Wave */}
           <path
             d="M0 0 H1440 V65
             C1300 110 1190 20 1050 60
             C900 105 820 25 680 65
             C540 110 440 15 300 55
             C180 95 90 20 0 55 Z"
-            fill="#e98770"
+            fill="#EA8D15"
           />
 
+          {/* Coffee Brown Wave */}
           <path
             d="M0 0 H1440 V35
             C1300 75 1200 15 1070 45
             C930 85 840 10 700 45
             C550 85 470 5 330 40
             C190 75 100 5 0 30 Z"
-            fill="#496b57"
+            fill="#3F181C"
           />
-
         </svg>
       </div>
 
@@ -57,7 +62,6 @@ const Footer = () => {
 
           {/* Social Icons */}
           <div className="footer-socials">
-
             <a
               href="https://instagram.com"
               target="_blank"
@@ -84,7 +88,6 @@ const Footer = () => {
             >
               <FaTwitter />
             </a>
-
           </div>
         </div>
 
@@ -132,7 +135,6 @@ const Footer = () => {
 
       {/* Bottom Footer */}
       <div className="footer-bottom">
-
         <p>
           © {new Date().getFullYear()} Coffee Shop.
           All rights reserved.
@@ -142,7 +144,6 @@ const Footer = () => {
           <a href="#contact">Privacy Policy</a>
           <a href="#contact">Terms of Service</a>
         </div>
-
       </div>
 
     </footer>
