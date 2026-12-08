@@ -26,7 +26,7 @@ function EventPayment() {
       setError("");
 
       const response = await fetch(
-        `${API_URL}/event-payments/${encodeURIComponent(token)}}`
+        `${API_URL}/event-payments/${encodeURIComponent(token)}`
       );
 
       const data = await response.json();
