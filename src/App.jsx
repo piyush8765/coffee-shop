@@ -27,6 +27,10 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminOrders from "./pages/AdminOrders";
 import AdminReviews from "./pages/AdminReviews";
 import AdminEventEnquiries from "./pages/AdminEventEnquiries";
+import AdminContactEnquiries from "./pages/AdminContactEnquiries";
+import AdminPublicEvents from "./pages/AdminPublicEvents";
+import AdminBookings from "./pages/AdminBookings";
+
 import CustomerDashboard from "./pages/CustomerDashboard";
 
 import UpcomingEvents from "./pages/UpcomingEvents";
@@ -36,7 +40,6 @@ import HostEvent from "./pages/HostEvent";
 import EventBookingGuide from "./pages/EventBookingGuide";
 
 import EventPayment from "./pages/EventPayment";
-import AdminContactEnquiries from "./pages/AdminContactEnquiries";
 
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -101,11 +104,9 @@ function App() {
       <AuthProvider>
         <CartProvider>
           <div className="app">
-
             <Navbar />
 
             <Routes>
-
               {/* HOME */}
               <Route path="/" element={<HomePage />} />
 
@@ -151,21 +152,12 @@ function App() {
               />
 
               {/* AUTHENTICATION */}
-              <Route
-                path="/login"
-                element={<Login />}
-              />
+              <Route path="/login" element={<Login />} />
 
-              <Route
-                path="/register"
-                element={<Register />}
-              />
+              <Route path="/register" element={<Register />} />
 
               {/* ADMIN */}
-              <Route
-                path="/admin"
-                element={<AdminDashboard />}
-              />
+              <Route path="/admin" element={<AdminDashboard />} />
 
               <Route
                 path="/admin/products"
@@ -192,14 +184,23 @@ function App() {
                 element={<AdminContactEnquiries />}
               />
 
+              <Route
+                path="/admin/public-events"
+                element={<AdminPublicEvents />}
+              />
+
+              {/* NEW: EVENT SEAT BOOKINGS */}
+              <Route
+                path="/admin/bookings"
+                element={<AdminBookings />}
+              />
+
               {/* CUSTOMER */}
               <Route
                 path="/customer-dashboard"
                 element={<CustomerDashboard />}
               />
-
             </Routes>
-
           </div>
         </CartProvider>
       </AuthProvider>

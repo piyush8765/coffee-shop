@@ -906,3 +906,59 @@
     padding: 110px 6% 70px;
   }
 }
+
+
+.events-empty {
+  background: #fff;
+  border: 1px solid #eadfce;
+  border-radius: 14px;
+  padding: 55px 20px;
+  text-align: center;
+  color: #3b1719;
+  margin: 25px 0;
+}
+
+.events-empty > svg {
+  font-size: 35px;
+  color: #d99a27;
+  margin-bottom: 15px;
+}
+
+.events-empty h3 {
+  font-size: 23px;
+  margin-bottom: 10px;
+}
+
+.events-empty p {
+  color: #8b766a;
+}
+
+.event-image-placeholder {
+  height: 230px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f5f0e3;
+  color: #d99a27;
+  font-size: 45px;
+}
+
+.event-includes {
+  margin: 15px 0;
+  color: #3b1719;
+}
+
+.event-includes strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.event-includes ul {
+  padding-left: 20px;
+  color: #8b766a;
+}
+
+.event-includes li {
+  margin-bottom: 5px;
+}
+

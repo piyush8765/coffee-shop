@@ -1,25 +1,30 @@
 
-/* =====================================
+/* =========================================
    EVENT DETAILS PAGE
-===================================== */
+   Coffee Shop - Premium Responsive UI
+========================================= */
 
 .event-details-page {
   background: #F5F0E1;
   color: #3F181C;
-  padding: 130px 7% 90px;
+  padding: 125px 7% 75px;
   font-family: "Lora", Georgia, serif;
   overflow: hidden;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
 .event-details-page * {
   box-sizing: border-box;
 }
 
-/* Breadcrumb */
+/* =========================================
+   BREADCRUMB
+========================================= */
 
 .event-details-breadcrumb {
   max-width: 1250px;
-  margin: 0 auto 35px;
+  margin: 0 auto 30px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -31,6 +36,7 @@
 .event-details-breadcrumb a {
   color: #78645B;
   text-decoration: none;
+  transition: 0.3s ease;
 }
 
 .event-details-breadcrumb a:hover {
@@ -41,27 +47,30 @@
   color: #EA8D15;
 }
 
-/* Hero */
+/* =========================================
+   EVENT HERO
+========================================= */
 
 .event-details-hero {
   max-width: 1250px;
-  margin: 0 auto 100px;
+  margin: 0 auto 85px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 60px;
+  gap: 55px;
   align-items: center;
 }
 
 .event-details-image {
-  height: 480px;
+  height: 450px;
   position: relative;
+  min-width: 0;
 }
 
 .event-details-image::before {
   content: "";
   position: absolute;
-  top: -15px;
-  left: -15px;
+  top: -14px;
+  left: -14px;
   width: 75%;
   height: 75%;
   border: 2px solid #EA8D15;
@@ -81,12 +90,13 @@
   z-index: 2;
   bottom: 20px;
   left: 20px;
-  padding: 10px 15px;
+  padding: 10px 16px;
   background: #EA8D15;
   color: #3F181C;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
 .event-details-eyebrow {
@@ -100,7 +110,7 @@
   font-family: "Playfair Display", Georgia, serif;
   font-size: clamp(38px, 5vw, 58px);
   line-height: 1.15;
-  margin: 20px 0;
+  margin: 18px 0;
 }
 
 .event-details-intro > p {
@@ -110,11 +120,11 @@
 }
 
 .event-details-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 17px;
-  margin: 28px 0;
-  padding: 25px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  margin: 25px 0;
+  padding: 24px 0;
   border-top: 1px solid #E2D7C9;
   border-bottom: 1px solid #E2D7C9;
 }
@@ -122,20 +132,21 @@
 .event-details-meta div {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   color: #78645B;
   font-size: 13px;
 }
 
 .event-details-meta svg {
   color: #EA8D15;
+  flex-shrink: 0;
 }
 
 .event-details-price {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 18px;
 }
 
 .event-details-price > div span {
@@ -159,89 +170,135 @@
   background: #3F181C;
   color: #F5F0E1;
   text-decoration: none;
-  font-size: 10px;
+  border: none;
+  border-radius: 3px;
+  font-family: "Lora", Georgia, serif;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
+  cursor: pointer;
   transition: 0.3s ease;
 }
 
 .event-booking-btn:hover {
   background: #EA8D15;
   color: #3F181C;
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 
-/* Main Content */
+/* =========================================
+   ABOUT EVENT
+========================================= */
 
 .event-details-content {
+  width: 100%;
   max-width: 1250px;
-  margin: 0 auto 110px;
-  display: grid;
-  grid-template-columns: 1.5fr 0.8fr;
-  gap: 70px;
-  align-items: start;
+  margin: 0 auto 75px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 42px;
+}
+
+.event-about {
+  width: 100%;
 }
 
 .event-about h2 {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 38px;
-  margin: 18px 0;
+  font-size: clamp(32px, 4vw, 42px);
+  margin: 15px 0;
 }
 
-.event-about h2 em,
-.related-events-heading h2 em {
+.event-about h2 em {
   color: #EA8D15;
   font-weight: 500;
 }
 
 .event-about > p {
+  max-width: 950px;
   color: #78645B;
   font-size: 14px;
-  line-height: 2;
+  line-height: 1.9;
 }
 
 .event-includes {
-  margin-top: 40px;
+  margin-top: 25px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 30px;
 }
 
 .event-includes h3 {
+  width: 100%;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 24px;
-  margin-bottom: 22px;
+  font-size: 23px;
+  margin: 0 0 5px;
 }
 
 .event-includes div {
   display: flex;
   align-items: center;
-  gap: 13px;
-  margin-bottom: 18px;
+  gap: 10px;
   color: #78645B;
   font-size: 13px;
 }
 
 .event-includes svg {
   color: #EA8D15;
+  flex-shrink: 0;
 }
 
-/* Booking Card */
+/* =========================================
+   BOOKING CARD
+========================================= */
 
 .event-booking-card {
+  width: 100%;
+  max-width: 100%;
+  padding: 30px 38px;
+  border-radius: 12px;
   background: #3F181C;
   color: #F5F0E1;
-  padding: 35px;
-  box-shadow: 0 12px 30px rgba(63, 24, 28, 0.12);
+  box-shadow: 0 16px 40px rgba(63, 24, 28, 0.13);
+  position: relative;
+  overflow: hidden;
+  scroll-margin-top: 110px;
+}
+
+.event-booking-card::before {
+  content: "";
+  position: absolute;
+  top: -110px;
+  right: -80px;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: rgba(234, 141, 21, 0.07);
+  pointer-events: none;
+}
+
+.event-booking-icon,
+.event-booking-card > span,
+.event-booking-card h3,
+.event-booking-info,
+.event-booking-card form,
+.event-booking-message {
+  position: relative;
+  z-index: 1;
 }
 
 .event-booking-icon {
-  width: 55px;
-  height: 55px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: #F5F0E1;
   color: #EA8D15;
-  font-size: 23px;
-  margin-bottom: 25px;
+  font-size: 19px;
+  margin-bottom: 12px;
 }
 
 .event-booking-card > span {
@@ -253,55 +310,206 @@
 
 .event-booking-card h3 {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 27px;
-  line-height: 1.3;
-  margin: 15px 0 25px;
+  font-size: 29px;
+  line-height: 1.25;
+  margin: 9px 0 17px;
 }
 
+/* =========================================
+   BOOKING EVENT INFORMATION
+========================================= */
+
 .event-booking-info {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 0;
+  margin-bottom: 20px;
   border-top: 1px solid rgba(245, 240, 225, 0.2);
   border-bottom: 1px solid rgba(245, 240, 225, 0.2);
-  padding: 22px 0;
-  margin-bottom: 25px;
 }
 
 .event-booking-info p {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   color: #D0C2B6;
   font-size: 12px;
-  margin: 0 0 17px;
-}
-
-.event-booking-info p:last-child {
-  margin-bottom: 0;
+  line-height: 1.5;
+  margin: 0;
+  min-width: 0;
 }
 
 .event-booking-info svg {
   color: #EA8D15;
+  flex-shrink: 0;
 }
 
-.event-booking-card .event-booking-btn {
+/* =========================================
+   BOOKING FORM
+========================================= */
+
+.event-seat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
   width: 100%;
+  margin-top: 12px;
+}
+
+.booking-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 22px;
+  align-items: end;
+}
+
+.booking-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.booking-field label {
+  display: block;
+  margin: 0;
+  color: #F5F0E1;
+  font-family: "Lora", Georgia, serif;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.booking-field input,
+.booking-field select {
+  width: 100%;
+  height: 43px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(245, 240, 225, 0.4);
+  border-radius: 7px;
+  background: #F5F0E1;
+  color: #3F181C;
+  font-family: "Lora", Georgia, serif;
+  font-size: 12px;
+  outline: none;
+  transition: 0.25s ease;
+}
+
+.booking-field input::placeholder {
+  color: #96877D;
+}
+
+.booking-field input:focus,
+.booking-field select:focus {
+  border-color: #EA8D15;
+  box-shadow: 0 0 0 3px rgba(234, 141, 21, 0.17);
+  background: #FFFDFA;
+}
+
+.booking-field select {
+  cursor: pointer;
+}
+
+/* Total amount */
+
+.event-booking-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  height: 43px;
+  padding: 9px 13px;
+  border: 1px solid rgba(234, 141, 21, 0.45);
+  border-radius: 7px;
+  background: rgba(245, 240, 225, 0.08);
+  color: #F5F0E1;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+  margin: 0;
+}
+
+.event-booking-total strong {
+  color: #EA8D15;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+/* Submit button */
+
+.event-seat-form > button {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 5px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 7px;
   background: #EA8D15;
   color: #3F181C;
+  font-family: "Lora", Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: 0.3s ease;
 }
 
-.event-booking-card .event-booking-btn:hover {
-  background: #F5F0E1;
+.event-seat-form > button:hover {
+  background: #F5A52E;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.18);
 }
 
-.event-booking-card small {
+.event-seat-form > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.event-seat-form small {
   display: block;
   color: #BCAEA3;
   font-size: 10px;
-  line-height: 1.7;
-  margin-top: 18px;
+  line-height: 1.5;
   text-align: center;
+  margin: 0;
 }
 
-/* Related Events */
+/* =========================================
+   SUCCESS AND ERROR MESSAGES
+========================================= */
+
+.event-booking-message {
+  position: relative;
+  z-index: 1;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.event-booking-message.success {
+  background: rgba(39, 132, 91, 0.18);
+  border: 1px solid #27845B;
+  color: #E6F5E9;
+}
+
+.event-booking-message.error {
+  background: rgba(190, 55, 55, 0.15);
+  border: 1px solid #D46B6B;
+  color: #FFE2E2;
+}
+
+/* =========================================
+   RELATED EVENTS
+========================================= */
 
 .related-events {
   max-width: 1250px;
@@ -310,18 +518,23 @@
 
 .related-events-heading {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 35px;
 }
 
 .related-events-heading h2 {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 42px;
+  font-size: 40px;
   margin: 15px 0;
+}
+
+.related-events-heading h2 em {
+  color: #EA8D15;
+  font-weight: 500;
 }
 
 .related-events-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
 
@@ -330,11 +543,11 @@
   overflow: hidden;
   text-decoration: none;
   color: #3F181C;
-  transition: 0.35s ease;
+  transition: 0.3s ease;
 }
 
 .related-event-card:hover {
-  transform: translateY(-7px);
+  transform: translateY(-6px);
   box-shadow: 0 15px 30px rgba(63, 24, 28, 0.12);
 }
 
@@ -346,7 +559,7 @@
 }
 
 .related-event-card > div {
-  padding: 22px;
+  padding: 20px;
 }
 
 .related-event-card span {
@@ -380,8 +593,8 @@
   align-items: center;
   gap: 12px;
   width: fit-content;
-  margin: 45px auto 0;
-  padding: 15px 22px;
+  margin: 40px auto 0;
+  padding: 14px 22px;
   background: #3F181C;
   color: #F5F0E1;
   text-decoration: none;
@@ -396,7 +609,9 @@
   color: #3F181C;
 }
 
-/* Not Found */
+/* =========================================
+   NOT FOUND / LOADING
+========================================= */
 
 .event-not-found {
   min-height: 65vh;
@@ -430,19 +645,21 @@
   margin-top: 15px;
 }
 
-/* Tablet */
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
 
 @media (max-width: 950px) {
   .event-details-page {
-    padding: 110px 5% 80px;
+    padding: 110px 5% 70px;
   }
 
   .event-details-hero {
-    gap: 35px;
+    gap: 32px;
   }
 
   .event-details-image {
-    height: 390px;
+    height: 370px;
   }
 
   .event-details-content {
@@ -450,44 +667,68 @@
   }
 
   .event-booking-card {
-    padding: 25px;
+    padding: 27px;
+  }
+
+  .event-booking-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Mobile */
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
 @media (max-width: 600px) {
   .event-details-page {
-    padding: 90px 6% 70px;
+    padding: 90px 5% 55px;
   }
 
   .event-details-breadcrumb {
+    margin-bottom: 22px;
     font-size: 10px;
     gap: 8px;
   }
 
   .event-details-hero {
     grid-template-columns: 1fr;
-    gap: 40px;
-    margin-bottom: 75px;
+    gap: 28px;
+    margin-bottom: 55px;
   }
 
   .event-details-image {
-    height: 290px;
-    margin: 0 10px;
+    height: 270px;
+    margin: 0 8px;
   }
 
   .event-details-intro h1 {
-    font-size: 39px;
+    font-size: 36px;
   }
 
   .event-details-intro > p {
     font-size: 13px;
   }
 
+  .event-details-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
+    margin: 18px 0;
+    padding: 17px 0;
+  }
+
+  .event-details-meta div {
+    font-size: 11px;
+    gap: 8px;
+  }
+
   .event-details-price {
     flex-direction: column;
     align-items: flex-start;
+    gap: 16px;
+  }
+
+  .event-details-price h2 {
+    font-size: 23px;
   }
 
   .event-details-price .event-booking-btn {
@@ -495,39 +736,186 @@
   }
 
   .event-details-content {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    margin-bottom: 80px;
+    gap: 27px;
+    margin-bottom: 55px;
   }
 
   .event-about h2 {
-    font-size: 31px;
+    font-size: 29px;
+  }
+
+  .event-about > p {
+    font-size: 13px;
+  }
+
+  .event-includes {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+  }
+
+  .event-includes h3 {
+    font-size: 21px;
   }
 
   .event-booking-card {
-    padding: 28px 23px;
+    padding: 22px 16px;
+    border-radius: 9px;
+  }
+
+  .event-booking-icon {
+    width: 39px;
+    height: 39px;
+    font-size: 16px;
+    margin-bottom: 9px;
+  }
+
+  .event-booking-card > span {
+    font-size: 9px;
+  }
+
+  .event-booking-card h3 {
+    font-size: 23px;
+    margin: 8px 0 13px;
+  }
+
+  .event-booking-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 8px;
+    padding: 13px 0;
+    margin-bottom: 13px;
+  }
+
+  .event-booking-info p {
+    font-size: 10px;
+    gap: 6px;
+  }
+
+  .booking-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 9px;
+  }
+
+  .booking-field {
+    gap: 5px;
+  }
+
+  .booking-field label {
+    font-size: 10px;
+  }
+
+  .booking-field input,
+  .booking-field select {
+    height: 39px;
+    padding: 7px 7px;
+    font-size: 10px;
+    border-radius: 5px;
+  }
+
+  .event-booking-total {
+    height: 39px;
+    padding: 7px 8px;
+    font-size: 10px;
+    border-radius: 5px;
+  }
+
+  .event-booking-total strong {
+    font-size: 15px;
+  }
+
+  .event-seat-form {
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .event-seat-form > button {
+    min-height: 42px;
+    margin-top: 3px;
+    padding: 10px 12px;
+    font-size: 10px;
+  }
+
+  .event-seat-form small {
+    font-size: 9px;
+  }
+
+  .event-booking-message {
+    padding: 9px 10px;
+    font-size: 10px;
   }
 
   .related-events-heading h2 {
-    font-size: 33px;
+    font-size: 31px;
   }
 
   .related-events-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 18px;
   }
 
   .related-event-card img {
-    height: 220px;
+    height: 200px;
+  }
+
+  .back-events-link {
+    margin-top: 30px;
   }
 }
 
-/* Accessibility */
+/* Extra small mobile screens */
+
+@media (max-width: 360px) {
+  .event-details-page {
+    padding-left: 4%;
+    padding-right: 4%;
+  }
+
+  .event-booking-card {
+    padding: 18px 12px;
+  }
+
+  .booking-form-grid {
+    gap: 10px 7px;
+  }
+
+  .booking-field input,
+  .booking-field select {
+    font-size: 9px;
+    padding: 6px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .event-booking-btn,
+  .event-seat-form button,
   .related-event-card,
   .back-events-link {
     transition: none;
   }
+}
+
+/* Booking card heading visibility and spacing fix */
+.event-booking-card h3 {
+  display: block;
+  visibility: visible;
+  color: #F5F0E1 !important;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 29px;
+  line-height: 1.2;
+  margin: 10px 0 18px;
+  min-height: auto;
+  opacity: 1;
+}
+
+.event-booking-info {
+  margin-top: 0;
+  padding: 13px 0;
+}
+
+.event-booking-card {
+  padding-top: 25px;
 }

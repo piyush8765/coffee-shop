@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../api/productApi";
 import "./Login.css";
@@ -8,6 +8,7 @@ import "./Login.css";
 const Login = ({ onClose }) => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -28,7 +29,10 @@ const Login = ({ onClose }) => {
 
   const handleRegister = () => {
     if (onClose) onClose();
-    navigate("/register");
+
+    navigate("/register", {
+      state: location.state,
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -38,20 +42,27 @@ const Login = ({ onClose }) => {
     setLoading(true);
 
     try {
-      const response = await API.post("/users/login", formData);
+      const response = await API.post(
+        "/users/login",
+        formData
+      );
 
       login(response.data.user, response.data.token);
 
       alert("Login successful!");
 
-      if (onClose) {
-        onClose();
-      } else {
-        navigate("/");
-      }
-    } catch (error) {
+      if (onClose) onClose();
+
+      // Login ke baad previous page par wapas bhejo
+      const destination = location.state?.from || "/";
+
+      navigate(destination, {
+        replace: true,
+      });
+
+    } catch (err) {
       setError(
-        error.response?.data?.message ||
+        err.response?.data?.message ||
           "Login failed. Please try again."
       );
     } finally {
@@ -66,11 +77,8 @@ const Login = ({ onClose }) => {
         <button
           className="auth-close"
           onClick={() => {
-            if (onClose) {
-              onClose();
-            } else {
-              navigate("/");
-            }
+            if (onClose) onClose();
+            else navigate("/");
           }}
           type="button"
         >
@@ -81,6 +89,7 @@ const Login = ({ onClose }) => {
         <p>Login to your coffee account</p>
 
         <form onSubmit={handleSubmit}>
+
           <label>Email Address</label>
 
           <input
@@ -112,10 +121,12 @@ const Login = ({ onClose }) => {
           <button type="submit" disabled={loading}>
             {loading ? "Logging in..." : "Login"}
           </button>
+
         </form>
 
         <p className="auth-switch">
           Don't have an account?{" "}
+
           <span
             onClick={handleRegister}
             role="button"

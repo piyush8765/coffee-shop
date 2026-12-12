@@ -244,51 +244,101 @@
 
 @media (max-width: 600px) {
   .footer-section {
-    padding: 0 6% 25px;
+    padding: 0 6% 18px;
   }
 
   .footer-wave {
-    height: 80px;
+    height: 48px;
   }
 
   .footer-container {
-    grid-template-columns: 1fr 1fr;
-    gap: 35px 20px;
-    padding: 25px 0 40px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 18px;
+    padding: 18px 0 22px;
   }
 
   .footer-brand {
     grid-column: span 2;
   }
 
-  .footer-brand p {
-    max-width: 100%;
+  .footer-brand h2 {
+    font-size: 25px;
+    margin-bottom: 9px;
   }
 
-  .footer-brand h2 {
-    font-size: 26px;
+  .footer-brand p {
+    max-width: 100%;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .footer-socials {
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .footer-socials a {
+    width: 35px;
+    height: 35px;
+    font-size: 13px;
   }
 
   .footer-links h3,
   .footer-contact h3 {
     font-size: 12px;
     letter-spacing: 1px;
+    padding-bottom: 8px;
+    margin: 0 0 15px;
   }
 
-  .footer-contact p,
   .footer-links a {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .footer-contact p {
+    font-size: 11px;
+    gap: 8px;
+    margin-bottom: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .footer-contact svg {
+    min-width: 14px;
     font-size: 13px;
   }
 
+  /* MOBILE BOTTOM CENTER ALIGNMENT */
+
   .footer-bottom {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-    padding-top: 18px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding-top: 15px;
+    width: 100%;
+  }
+
+  .footer-bottom p {
+    width: 100%;
+    text-align: center;
+    margin: 0;
   }
 
   .footer-bottom div {
-    gap: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .footer-bottom p,
+  .footer-bottom a {
+    font-size: 11px;
   }
 }
 
@@ -298,11 +348,35 @@
 
 @media (max-width: 360px) {
   .footer-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
   }
 
   .footer-brand {
-    grid-column: auto;
+    grid-column: span 2;
+  }
+
+  .footer-links a {
+    font-size: 11px;
+  }
+
+  .footer-contact p {
+    font-size: 10px;
+    gap: 6px;
+  }
+
+  .footer-bottom {
+    align-items: center;
+    text-align: center;
+  }
+
+  .footer-bottom p {
+    text-align: center;
+  }
+
+  .footer-bottom div {
+    justify-content: center;
+    gap: 12px;
   }
 }
 

@@ -14,6 +14,8 @@ import {
   FaStar,
   FaCalendarAlt,
   FaEnvelopeOpenText,
+  FaCalendarCheck,
+  FaTicketAlt,
 } from "react-icons/fa";
 
 const AdminDashboard = () => {
@@ -35,7 +37,8 @@ const AdminDashboard = () => {
     const fetchStats = async () => {
       try {
         const response = await axios.get(
-`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/admin/stats`,          {
+          `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/admin/stats`,
+          {
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -124,6 +127,20 @@ const AdminDashboard = () => {
       color: "#FFFFFF",
     },
     {
+      title: "Manage Public Events",
+      icon: <FaCalendarCheck />,
+      path: "/admin/public-events",
+      background: "#27845B",
+      color: "#FFFFFF",
+    },
+    {
+      title: "Manage Event Bookings",
+      icon: <FaTicketAlt />,
+      path: "/admin/bookings",
+      background: "#EA8D15",
+      color: "#291914",
+    },
+    {
       title: "Manage Contact Enquiries",
       icon: <FaEnvelopeOpenText />,
       path: "/admin/contact-enquiries",
@@ -151,7 +168,6 @@ const AdminDashboard = () => {
       }}
     >
       <div style={{ maxWidth: "1200px", margin: "auto" }}>
-
         {/* Dashboard Heading */}
         <div style={{ marginBottom: "35px" }}>
           <h1

@@ -1,19 +1,23 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 
 const API_URL = `${
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-}/admin/orders`;
-const AdminOrders = () => {
+}/event-seat-bookings`;
+
+const AdminBookings = () => {
   const { token } = useAuth();
 
-  const [orders, setOrders] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [updating, setUpdating] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
 
   const authConfig = {
     headers: {
@@ -21,68 +25,56 @@ const AdminOrders = () => {
     },
   };
 
-  // FETCH ALL ORDERS
-  const fetchOrders = async () => {
+  // FETCH BOOKINGS
+  const fetchBookings = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await axios.get(API_URL, authConfig);
-      setOrders(response.data.orders || []);
+      const response = await axios.get(
+        `${API_URL}/admin/all`,
+        authConfig
+      );
+
+      setBookings(response.data.bookings || []);
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Orders load nahi ho paye."
+          "Bookings load nahi ho payi."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  // UPDATE ORDER STATUS
-  const handleOrderStatus = async (orderId, orderStatus) => {
+  // CANCEL BOOKING
+  const handleCancelBooking = async (booking) => {
+    const confirmed = window.confirm(
+      `Kya aap booking ${booking.bookingId} cancel karna chahte hain?`
+    );
+
+    if (!confirmed) return;
+
     try {
-      setUpdating(`${orderId}-order`);
+      setUpdating(booking._id);
       setError("");
       setMessage("");
 
-      await axios.put(
-        `${API_URL}/${orderId}/status`,
-        { orderStatus },
+      const response = await axios.patch(
+        `${API_URL}/admin/cancel/${booking._id}`,
+        {},
         authConfig
       );
 
-      setMessage("Order status updated successfully!");
-      await fetchOrders();
+      setMessage(
+        response.data.message || "Booking cancelled successfully!"
+      );
+
+      await fetchBookings();
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Order status update nahi ho paya."
-      );
-    } finally {
-      setUpdating("");
-    }
-  };
-
-  // UPDATE PAYMENT STATUS
-  const handlePaymentStatus = async (orderId, paymentStatus) => {
-    try {
-      setUpdating(`${orderId}-payment`);
-      setError("");
-      setMessage("");
-
-      await axios.put(
-        `${API_URL}/${orderId}/payment`,
-        { paymentStatus },
-        authConfig
-      );
-
-      setMessage("Payment status updated successfully!");
-      await fetchOrders();
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Payment status update nahi ho paya."
+          "Booking cancel nahi ho payi."
       );
     } finally {
       setUpdating("");
@@ -93,26 +85,79 @@ const AdminOrders = () => {
   const formatDate = (date) => {
     if (!date) return "N/A";
 
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const formatDateTime = (date) => {
+    if (!date) return "N/A";
+
     return new Date(date).toLocaleString("en-IN", {
       dateStyle: "medium",
       timeStyle: "short",
     });
   };
 
-  // ORDER STATUS COLOR
-  const getOrderStatusClass = (status) => {
+  // STATUS CLASS
+  const getStatusClass = (status) => {
     return (status || "pending").toLowerCase();
   };
 
-  // PAYMENT STATUS COLOR
-  const getPaymentStatusClass = (status) => {
-    return (status || "pending").toLowerCase();
-  };
+  // FILTER BOOKINGS
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      const query = search.toLowerCase();
+
+      const matchesSearch =
+        !query ||
+        booking.bookingId?.toLowerCase().includes(query) ||
+        booking.customer?.name?.toLowerCase().includes(query) ||
+        booking.customer?.email?.toLowerCase().includes(query) ||
+        booking.customer?.phone?.includes(query) ||
+        booking.event?.title?.toLowerCase().includes(query);
+
+      const matchesStatus =
+        statusFilter === "all" ||
+        booking.bookingStatus === statusFilter;
+
+      const matchesPayment =
+        paymentFilter === "all" ||
+        booking.paymentStatus === paymentFilter;
+
+      return matchesSearch && matchesStatus && matchesPayment;
+    });
+  }, [bookings, search, statusFilter, paymentFilter]);
+
+  // DASHBOARD COUNTS
+  const totalSeats = bookings
+    .filter((b) => b.bookingStatus === "confirmed")
+    .reduce((total, b) => total + Number(b.seats || 0), 0);
+
+  const confirmedCount = bookings.filter(
+    (b) => b.bookingStatus === "confirmed"
+  ).length;
+
+  const pendingCount = bookings.filter(
+    (b) => b.bookingStatus === "pending_payment"
+  ).length;
+
+  const cancelledCount = bookings.filter(
+    (b) =>
+      b.bookingStatus === "cancelled" ||
+      b.bookingStatus === "expired"
+  ).length;
+
+  const paidAmount = bookings
+    .filter((b) => b.paymentStatus === "paid")
+    .reduce((total, b) => total + Number(b.totalAmount || 0), 0);
 
   // FETCH ON LOGIN
   useEffect(() => {
     if (token) {
-      fetchOrders();
+      fetchBookings();
     } else {
       setError("Please login as Admin.");
       setLoading(false);
@@ -120,10 +165,9 @@ const AdminOrders = () => {
   }, [token]);
 
   return (
-    <div className="admin-orders">
-
+    <div className="admin-bookings">
       <style>{`
-        .admin-orders {
+        .admin-bookings {
           min-height: 100vh;
           width: 100%;
           box-sizing: border-box;
@@ -132,72 +176,100 @@ const AdminOrders = () => {
           color: #291914;
         }
 
-        .admin-orders * {
+        .admin-bookings * {
           box-sizing: border-box;
         }
 
-        .admin-orders-container {
+        .admin-bookings-container {
           width: 100%;
           max-width: 1350px;
           margin: 0 auto;
         }
 
-        /* HEADER */
-        .admin-orders-header {
+        .admin-bookings-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 20px;
           flex-wrap: wrap;
-          margin-bottom: 25px;
+          gap: 20px;
+          margin-bottom: 28px;
         }
 
-        .admin-orders-header h1 {
+        .admin-bookings-header h1 {
           margin: 0 0 8px;
           font-family: 'Playfair Display', serif;
           font-size: 34px;
           color: #3F181C;
         }
 
-        .admin-orders-header p {
-          color: #765B50;
+        .admin-bookings-header p {
           margin: 0;
+          color: #765B50;
           line-height: 1.6;
         }
 
-        .admin-refresh-btn {
+        .admin-bookings-refresh {
           background: #EA8D15;
           color: #291914;
           border: none;
-          padding: 13px 20px;
           border-radius: 8px;
-          cursor: pointer;
+          padding: 13px 20px;
           font: inherit;
           font-weight: 700;
-          transition: .2s ease;
+          cursor: pointer;
         }
 
-        .admin-refresh-btn:hover {
-          background: #d77b0b;
-        }
-
-        .admin-refresh-btn:disabled {
+        .admin-bookings-refresh:disabled {
           opacity: .6;
           cursor: wait;
         }
 
-        /* ORDER COUNT */
-        .admin-order-count {
-          background: #3F181C;
-          color: white;
-          padding: 15px 20px;
-          border-radius: 9px;
-          font-weight: 600;
-          margin-bottom: 25px;
+        .admin-bookings-stats {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 17px;
+          margin-bottom: 28px;
         }
 
-        /* MESSAGES */
-        .admin-message {
+        .admin-booking-stat {
+          background: white;
+          padding: 21px;
+          border: 1px solid #eadfce;
+          border-radius: 12px;
+          box-shadow: 0 4px 15px rgba(41,25,20,.05);
+        }
+
+        .admin-booking-stat span {
+          display: block;
+          font-size: 13px;
+          color: #765B50;
+          margin-bottom: 10px;
+        }
+
+        .admin-booking-stat strong {
+          font-size: 28px;
+          color: #3F181C;
+          font-family: 'Playfair Display', serif;
+        }
+
+        .admin-bookings-revenue {
+          background: #3F181C;
+          color: white;
+          padding: 19px 22px;
+          border-radius: 10px;
+          margin-bottom: 25px;
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .admin-bookings-revenue strong {
+          color: #EA8D15;
+          font-size: 23px;
+        }
+
+        .admin-bookings-message {
           padding: 14px 17px;
           border-radius: 8px;
           margin-bottom: 20px;
@@ -206,553 +278,542 @@ const AdminOrders = () => {
           line-height: 1.5;
         }
 
-        .admin-error {
+        .admin-bookings-error {
           background: #fbe5e5;
           color: #a52a2a;
         }
 
-        /* CARD GRID */
-        .admin-orders-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 22px;
-  align-items: start;
-  width: 100%;
-}
+        .admin-bookings-filters {
+          background: white;
+          padding: 19px;
+          border-radius: 12px;
+          border: 1px solid #eadfce;
+          display: grid;
+          grid-template-columns: 2fr 1fr 1fr;
+          gap: 13px;
+          margin-bottom: 25px;
+        }
 
-        .admin-order-card {
-          min-width: 0;
+        .admin-bookings-input,
+        .admin-bookings-select {
+          width: 100%;
+          padding: 13px 14px;
+          border: 1px solid #ded4c4;
+          border-radius: 8px;
+          background: white;
+          color: #291914;
+          font: inherit;
+          outline: none;
+        }
+
+        .admin-bookings-input:focus,
+        .admin-bookings-select:focus {
+          border-color: #EA8D15;
+        }
+
+        .admin-bookings-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+
+        .admin-booking-card {
           background: white;
           border: 1px solid #eadfce;
-          border-radius: 15px;
+          border-radius: 14px;
           overflow: hidden;
-          box-shadow: 0 5px 20px rgba(41,25,20,.07);
-          transition: .25s ease;
+          box-shadow: 0 5px 20px rgba(41,25,20,.06);
         }
 
-        .admin-order-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 9px 25px rgba(41,25,20,.12);
-        }
-
-        /* CARD HEADER */
-        .admin-order-card-header {
+        .admin-booking-card-header {
           background: #3F181C;
           color: white;
-          padding: 21px;
+          padding: 20px 23px;
           display: flex;
           justify-content: space-between;
-          align-items: flex-start;
+          align-items: center;
+          flex-wrap: wrap;
           gap: 12px;
         }
 
-        .admin-order-id {
+        .admin-booking-id {
           color: #EA8D15;
           font-size: 12px;
           font-weight: 700;
           letter-spacing: 1px;
           margin-bottom: 7px;
+          overflow-wrap: anywhere;
         }
 
-        .admin-order-card-header h3 {
+        .admin-booking-card-header h3 {
           margin: 0;
           font-family: 'Playfair Display', serif;
           font-size: 23px;
           color: white;
         }
 
-        .admin-order-type {
+        .admin-booking-event {
           background: #EA8D15;
           color: #291914;
-          padding: 8px 12px;
+          padding: 8px 13px;
           border-radius: 20px;
-          font-size: 11px;
+          font-size: 12px;
           font-weight: 700;
-          white-space: nowrap;
         }
 
-        /* CARD BODY */
-        .admin-order-card-body {
-          padding: 21px;
+        .admin-booking-card-body {
+          padding: 23px;
         }
 
-        .admin-order-section-title {
+        .admin-booking-section-title {
           font-family: 'Playfair Display', serif;
-          font-size: 17px;
           color: #3F181C;
+          font-size: 18px;
           margin: 0 0 15px;
         }
 
-        .admin-order-customer {
-          font-weight: 700;
+        .admin-booking-customer {
           font-size: 16px;
+          font-weight: 700;
           color: #291914;
           margin-bottom: 8px;
         }
 
-        .admin-order-small {
-          font-size: 13px;
+        .admin-booking-small {
           color: #765B50;
-          margin-top: 6px;
+          font-size: 13px;
+          margin-top: 7px;
           line-height: 1.6;
           overflow-wrap: anywhere;
         }
 
-        .admin-order-address {
-          background: #faf7f0;
-          border-radius: 8px;
-          padding: 13px;
-          margin-top: 12px;
-          font-size: 13px;
-          line-height: 1.7;
-          color: #765B50;
-          overflow-wrap: anywhere;
-        }
-
-        .admin-order-divider {
+        .admin-booking-divider {
           border: 0;
           border-top: 1px solid #eee5d9;
           margin: 22px 0;
         }
 
-        /* ORDER INFORMATION */
-        .admin-order-info-grid {
+        .admin-booking-info-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 20px 15px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 20px;
         }
 
-        .admin-order-info-item {
+        .admin-booking-info-item {
           min-width: 0;
         }
 
-        .admin-order-info-label {
+        .admin-booking-info-label {
           display: block;
-          font-size: 12px;
           color: #927a6e;
-          margin-bottom: 6px;
+          font-size: 12px;
+          margin-bottom: 7px;
         }
 
-        .admin-order-info-value {
+        .admin-booking-info-value {
           color: #3F181C;
           font-size: 14px;
           font-weight: 600;
-          overflow-wrap: anywhere;
           line-height: 1.5;
+          overflow-wrap: anywhere;
         }
 
-        /* ITEMS */
-        .admin-order-items {
-          background: #faf7f0;
-          padding: 14px;
-          border-radius: 8px;
-        }
-
-        .admin-order-item {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 8px 0;
-          border-bottom: 1px solid #eee5d9;
-          font-size: 14px;
-          color: #543c32;
-        }
-
-        .admin-order-item:last-child {
-          border-bottom: none;
-        }
-
-        .admin-order-total {
-          font-size: 25px;
-          font-weight: 700;
-          color: #3F181C;
-        }
-
-        /* STATUS */
-        .admin-order-status-block {
-          margin-bottom: 18px;
-        }
-
-        .admin-order-status-block:last-child {
-          margin-bottom: 0;
-        }
-
-        .admin-order-select {
-          width: 100%;
-          padding: 12px;
-          border: 1px solid #ded4c4;
-          border-radius: 7px;
-          background: white;
-          color: #291914;
-          font: inherit;
-          cursor: pointer;
-          outline: none;
-        }
-
-        .admin-order-select:focus {
-          border-color: #EA8D15;
-        }
-
-        .admin-order-select:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        .admin-status-label {
+        .admin-booking-status {
           display: inline-block;
-          margin-bottom: 9px;
-          padding: 5px 10px;
+          padding: 6px 11px;
           border-radius: 20px;
           font-size: 11px;
           font-weight: 700;
           text-transform: capitalize;
-        }
-
-        .admin-status-label.pending {
           background: #fff0d6;
           color: #9b6000;
         }
 
-        .admin-status-label.confirmed,
-        .admin-status-label.ready,
-        .admin-status-label.completed,
-        .admin-status-label.paid {
+        .admin-booking-status.confirmed,
+        .admin-booking-status.paid,
+        .admin-booking-status.not_required {
           background: #e2f4e5;
           color: #216b31;
         }
 
-        .admin-status-label.preparing {
-          background: #e8edff;
-          color: #344d9a;
-        }
-
-        .admin-status-label.cancelled,
-        .admin-status-label.failed {
+        .admin-booking-status.cancelled,
+        .admin-booking-status.failed,
+        .admin-booking-status.expired {
           background: #fbe5e5;
           color: #a52a2a;
         }
 
-        /* EMPTY */
-        .admin-empty {
-          grid-column: 1 / -1;
+        .admin-booking-actions {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 22px;
+        }
+
+        .admin-booking-cancel {
+          background: #a52a2a;
+          color: white;
+          border: none;
+          border-radius: 7px;
+          padding: 11px 17px;
+          font: inherit;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .admin-booking-cancel:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
+        .admin-booking-empty {
+          background: white;
           padding: 45px 20px;
           text-align: center;
-          background: white;
           border-radius: 12px;
           color: #765B50;
         }
 
-        .admin-empty h3 {
+        .admin-booking-empty h3 {
           color: #3F181C;
         }
 
-        /* MOBILE */
-        // @media(max-width: 600px) {
-        //   .admin-orders {
-        //     padding: 125px 4% 40px;
-        //   }
+        @media(max-width: 900px) {
+          .admin-bookings-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
 
-          .admin-orders-header {
+          .admin-booking-info-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media(max-width: 600px) {
+          .admin-bookings {
+            padding: 125px 4% 40px;
+          }
+
+          .admin-bookings-header {
             align-items: flex-start;
           }
 
-          .admin-orders-header h1 {
+          .admin-bookings-header h1 {
             font-size: 27px;
           }
 
-          .admin-refresh-btn {
+          .admin-bookings-refresh {
             width: 100%;
           }
 
-          .admin-order-card-header {
+          .admin-bookings-filters {
+            grid-template-columns: 1fr;
+          }
+
+          .admin-booking-card-header,
+          .admin-booking-card-body {
             padding: 17px;
           }
 
-          .admin-order-card-header h3 {
+          .admin-booking-card-header h3 {
             font-size: 19px;
           }
 
-          .admin-order-card-body {
-            padding: 17px;
+          .admin-booking-info-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px 12px;
+          }
+
+          .admin-booking-actions {
+            justify-content: stretch;
+          }
+
+          .admin-booking-cancel {
+            width: 100%;
           }
         }
       `}</style>
 
-      <div className="admin-orders-container">
+      <div className="admin-bookings-container">
 
         {/* HEADER */}
-        <div className="admin-orders-header">
+        <div className="admin-bookings-header">
           <div>
-            <h1>Order Management</h1>
-            <p>Manage your coffee shop customer orders.</p>
+            <h1>Event Bookings</h1>
+            <p>Manage customer event seat reservations.</p>
           </div>
 
           <button
-            className="admin-refresh-btn"
-            onClick={fetchOrders}
+            className="admin-bookings-refresh"
+            onClick={fetchBookings}
             disabled={loading}
           >
-            {loading ? "Loading..." : "↻ Refresh Orders"}
+            {loading ? "Loading..." : "↻ Refresh Bookings"}
           </button>
         </div>
 
-        {/* TOTAL ORDERS */}
-        <div className="admin-order-count">
-          Total Orders: {orders.length}
+        {/* STATS */}
+        <div className="admin-bookings-stats">
+          <div className="admin-booking-stat">
+            <span>Total Bookings</span>
+            <strong>{bookings.length}</strong>
+          </div>
+
+          <div className="admin-booking-stat">
+            <span>Confirmed Bookings</span>
+            <strong>{confirmedCount}</strong>
+          </div>
+
+          <div className="admin-booking-stat">
+            <span>Pending Payments</span>
+            <strong>{pendingCount}</strong>
+          </div>
+
+          <div className="admin-booking-stat">
+            <span>Confirmed Seats</span>
+            <strong>{totalSeats}</strong>
+          </div>
         </div>
 
-        {/* SUCCESS MESSAGE */}
+        <div className="admin-bookings-revenue">
+          <span>Successfully Paid Amount</span>
+          <strong>₹{paidAmount.toLocaleString("en-IN")}</strong>
+        </div>
+
+        {/* MESSAGES */}
         {message && (
-          <div className="admin-message">
+          <div className="admin-bookings-message">
             {message}
           </div>
         )}
 
-        {/* ERROR MESSAGE */}
         {error && (
-          <div className="admin-message admin-error">
+          <div className="admin-bookings-message admin-bookings-error">
             {error}
           </div>
         )}
 
-        {/* ORDER CARDS */}
-        <div className="admin-orders-grid">
+        {/* FILTERS */}
+        <div className="admin-bookings-filters">
+          <input
+            className="admin-bookings-input"
+            type="text"
+            placeholder="Search booking, customer, phone or event..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
 
+          <select
+            className="admin-bookings-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All Booking Status</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending_payment">Pending Payment</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="expired">Expired</option>
+          </select>
+
+          <select
+            className="admin-bookings-select"
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+          >
+            <option value="all">All Payment Status</option>
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
+            <option value="not_required">Not Required</option>
+            <option value="refunded">Refunded</option>
+          </select>
+        </div>
+
+        {/* BOOKINGS */}
+        <div className="admin-bookings-grid">
           {loading ? (
-            <div className="admin-empty">
-              Loading orders...
+            <div className="admin-booking-empty">
+              Loading bookings...
             </div>
-          ) : orders.length === 0 ? (
-            <div className="admin-empty">
-              <h3>No Orders Found</h3>
-              <p>Customer orders will appear here.</p>
+          ) : filteredBookings.length === 0 ? (
+            <div className="admin-booking-empty">
+              <h3>No Bookings Found</h3>
+              <p>Customer event bookings will appear here.</p>
             </div>
           ) : (
-            orders.map((order) => (
-              <div className="admin-order-card" key={order._id}>
+            filteredBookings.map((booking) => (
+              <div className="admin-booking-card" key={booking._id}>
 
-                {/* CARD HEADER */}
-                <div className="admin-order-card-header">
+                <div className="admin-booking-card-header">
                   <div>
-                    <div className="admin-order-id">
-                      ORDER #{order._id.slice(-6).toUpperCase()}
+                    <div className="admin-booking-id">
+                      BOOKING #{booking.bookingId}
                     </div>
 
-                    <h3>{order.customer?.name || "Customer"}</h3>
+                    <h3>
+                      {booking.customer?.name || "Customer"}
+                    </h3>
                   </div>
 
-                  <span className="admin-order-type">
-                    {order.orderType === "delivery"
-                      ? "Delivery"
-                      : "Pickup"}
+                  <span className="admin-booking-event">
+                    {booking.event?.title || "Event"}
                   </span>
                 </div>
 
-                <div className="admin-order-card-body">
+                <div className="admin-booking-card-body">
 
-                  {/* CUSTOMER DETAILS */}
-                  <h4 className="admin-order-section-title">
+                  {/* CUSTOMER */}
+                  <h4 className="admin-booking-section-title">
                     Customer Details
                   </h4>
 
-                  <div className="admin-order-small">
-                    {order.customer?.phone || "Phone not available"}
+                  <div className="admin-booking-customer">
+                    {booking.customer?.name || "N/A"}
                   </div>
 
-                  <div className="admin-order-small">
-                    {order.customer?.email || "Email not available"}
+                  <div className="admin-booking-small">
+                    Phone: {booking.customer?.phone || "N/A"}
                   </div>
 
-                  {order.orderType === "delivery" && (
-                    <div className="admin-order-address">
-                      <strong>Delivery Address</strong>
-                      <br />
-                      {order.deliveryAddress?.address || ""}
-                      {order.deliveryAddress?.city
-                        ? `, ${order.deliveryAddress.city}`
-                        : ""}
-                      {order.deliveryAddress?.pincode
-                        ? ` - ${order.deliveryAddress.pincode}`
-                        : ""}
-                    </div>
-                  )}
+                  <div className="admin-booking-small">
+                    Email: {booking.customer?.email || "N/A"}
+                  </div>
 
-                  <hr className="admin-order-divider" />
+                  <hr className="admin-booking-divider" />
 
-                  {/* ORDER INFORMATION */}
-                  <h4 className="admin-order-section-title">
-                    Order Information
+                  {/* EVENT INFORMATION */}
+                  <h4 className="admin-booking-section-title">
+                    Booking Information
                   </h4>
 
-                  <div className="admin-order-info-grid">
-                    <div className="admin-order-info-item">
-                      <span className="admin-order-info-label">
-                        Order Type
+                  <div className="admin-booking-info-grid">
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Event Date
                       </span>
-                      <div className="admin-order-info-value">
-                        {order.orderType === "delivery"
-                          ? "Delivery"
-                          : "Pickup"}
+                      <div className="admin-booking-info-value">
+                        {formatDate(booking.event?.eventDate)}
                       </div>
                     </div>
 
-                    <div className="admin-order-info-item">
-                      <span className="admin-order-info-label">
-                        Order Date
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Event Time
                       </span>
-                      <div className="admin-order-info-value">
-                        {order.createdAt
-                          ? new Date(order.createdAt).toLocaleDateString(
-                              "en-IN",
-                              {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              }
-                            )
-                          : "N/A"}
+                      <div className="admin-booking-info-value">
+                        {booking.event?.startTime || "N/A"}
                       </div>
                     </div>
 
-                    <div className="admin-order-info-item">
-                      <span className="admin-order-info-label">
-                        Order Time
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Venue
                       </span>
-                      <div className="admin-order-info-value">
-                        {order.createdAt
-                          ? new Date(order.createdAt).toLocaleTimeString(
-                              "en-IN",
-                              {
-                                hour: "numeric",
-                                minute: "2-digit",
-                              }
-                            )
-                          : "N/A"}
+                      <div className="admin-booking-info-value">
+                        {booking.event?.venue || "N/A"}
                       </div>
                     </div>
 
-                    <div className="admin-order-info-item">
-                      <span className="admin-order-info-label">
-                        Order ID
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Seats Booked
                       </span>
-                      <div className="admin-order-info-value">
-                        #{order._id.slice(-6).toUpperCase()}
+                      <div className="admin-booking-info-value">
+                        {booking.seats}
                       </div>
                     </div>
-                  </div>
 
-                  <hr className="admin-order-divider" />
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Ticket Price
+                      </span>
+                      <div className="admin-booking-info-value">
+                        ₹{booking.ticketPrice}
+                      </div>
+                    </div>
 
-                  {/* ORDER ITEMS */}
-                  <h4 className="admin-order-section-title">
-                    Ordered Items
-                  </h4>
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Total Amount
+                      </span>
+                      <div className="admin-booking-info-value">
+                        ₹{booking.totalAmount}
+                      </div>
+                    </div>
 
-                  <div className="admin-order-items">
-                    {order.items?.map((item, index) => (
-                      <div
-                        key={`${item.product}-${index}`}
-                        className="admin-order-item"
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Payment Method
+                      </span>
+                      <div className="admin-booking-info-value">
+                        {booking.paymentMethod === "pay_at_cafe"
+                          ? "Pay at Cafe"
+                          : booking.paymentMethod === "razorpay"
+                          ? "Razorpay"
+                          : "Free"}
+                      </div>
+                    </div>
+
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Booking Date
+                      </span>
+                      <div className="admin-booking-info-value">
+                        {formatDateTime(booking.createdAt)}
+                      </div>
+                    </div>
+
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Booking Status
+                      </span>
+                      <span
+                        className={`admin-booking-status ${getStatusClass(
+                          booking.bookingStatus
+                        )}`}
                       >
-                        <span>{item.name}</span>
-                        <strong>× {item.quantity}</strong>
+                        {booking.bookingStatus?.replaceAll("_", " ") || "N/A"}
+                      </span>
+                    </div>
+
+                    <div className="admin-booking-info-item">
+                      <span className="admin-booking-info-label">
+                        Payment Status
+                      </span>
+                      <span
+                        className={`admin-booking-status ${getStatusClass(
+                          booking.paymentStatus
+                        )}`}
+                      >
+                        {booking.paymentStatus?.replaceAll("_", " ") || "N/A"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* CANCEL */}
+                  {booking.bookingStatus !== "cancelled" &&
+                    booking.bookingStatus !== "expired" &&
+                    booking.paymentStatus !== "paid" && (
+                      <div className="admin-booking-actions">
+                        <button
+                          className="admin-booking-cancel"
+                          disabled={updating === booking._id}
+                          onClick={() => handleCancelBooking(booking)}
+                        >
+                          {updating === booking._id
+                            ? "Cancelling..."
+                            : "Cancel Booking"}
+                        </button>
                       </div>
-                    ))}
-                  </div>
-
-                  <hr className="admin-order-divider" />
-
-                  {/* TOTAL */}
-                  <h4 className="admin-order-section-title">
-                    Order Total
-                  </h4>
-
-                  <div className="admin-order-total">
-                    ₹{order.totalAmount}
-                  </div>
-
-                  <hr className="admin-order-divider" />
-
-                  {/* ORDER STATUS */}
-                  <h4 className="admin-order-section-title">
-                    Order Status
-                  </h4>
-
-                  <div className="admin-order-status-block">
-                    <span
-                      className={`admin-status-label ${getOrderStatusClass(
-                        order.orderStatus
-                      )}`}
-                    >
-                      {order.orderStatus || "pending"}
-                    </span>
-
-                    <select
-                      className="admin-order-select"
-                      value={order.orderStatus}
-                      disabled={
-                        updating === `${order._id}-order`
-                      }
-                      onChange={(e) =>
-                        handleOrderStatus(
-                          order._id,
-                          e.target.value
-                        )
-                      }
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="confirmed">Confirmed</option>
-                      <option value="preparing">Preparing</option>
-                      <option value="ready">Ready</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                  </div>
-
-                  <hr className="admin-order-divider" />
-
-                  {/* PAYMENT STATUS */}
-                  <h4 className="admin-order-section-title">
-                    Payment Status
-                  </h4>
-
-                  <div className="admin-order-status-block">
-                    <span
-                      className={`admin-status-label ${getPaymentStatusClass(
-                        order.paymentStatus
-                      )}`}
-                    >
-                      {order.paymentStatus || "pending"}
-                    </span>
-
-                    <select
-                      className="admin-order-select"
-                      value={order.paymentStatus}
-                      disabled={
-                        updating === `${order._id}-payment`
-                      }
-                      onChange={(e) =>
-                        handlePaymentStatus(
-                          order._id,
-                          e.target.value
-                        )
-                      }
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="paid">Paid</option>
-                      <option value="failed">Failed</option>
-                    </select>
-                  </div>
+                    )}
 
                 </div>
               </div>
             ))
           )}
-
         </div>
+
       </div>
     </div>
   );
 };
 
-export default AdminOrders;
+export default AdminBookings;

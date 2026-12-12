@@ -1,11 +1,14 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useCart } from "../context/CartContext";
-import { createOrder } from "../api/productApi";
+import { useAuth } from "../context/AuthContext";
 import "./Checkout.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useNavigate } from "react-router-dom";
+import {
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 
 import {
   faMoneyBillWave,
@@ -18,6 +21,7 @@ import {
 
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
     if (window.Razorpay) {
@@ -35,8 +39,23 @@ const loadRazorpayScript = () => {
 
 const Checkout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const { token } = useAuth();
 
   const { cartItems, cartTotal, removeFromCart } = useCart();
+
+  // LOGIN COMPULSORY
+  useEffect(() => {
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: {
+          from: `${location.pathname}${location.search}${location.hash}`,
+        },
+      });
+    }
+  }, [token, navigate, location.pathname, location.search, location.hash]);
 
   const handleBack = () => {
     navigate("/cart");
@@ -81,6 +100,12 @@ const Checkout = () => {
     });
   };
 
+  const getAuthConfig = () => ({
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
   const getOrderData = () => ({
     customer: {
       name: formData.name.trim(),
@@ -104,13 +129,19 @@ const Checkout = () => {
 
   // CASH ON DELIVERY
   const handleCOD = async (orderData) => {
-    const response = await createOrder(orderData);
+    const response = await axios.post(
+      `${API_URL}/orders`,
+      orderData,
+      getAuthConfig()
+    );
 
-    if (!response.success) {
-      throw new Error(response.message || "Order could not be placed");
+    const data = response.data;
+
+    if (!data.success) {
+      throw new Error(data.message || "Order could not be placed");
     }
 
-    setSuccessOrder(response.order);
+    setSuccessOrder(data.order);
     clearCart();
   };
 
@@ -125,7 +156,8 @@ const Checkout = () => {
     // Create payment order on backend
     const paymentResponse = await axios.post(
       `${API_URL}/razorpay/create-order`,
-      orderData
+      orderData,
+      getAuthConfig()
     );
 
     const { order, keyId } = paymentResponse.data;
@@ -160,10 +192,14 @@ const Checkout = () => {
               razorpay_order_id: paymentResult.razorpay_order_id,
               razorpay_payment_id: paymentResult.razorpay_payment_id,
               razorpay_signature: paymentResult.razorpay_signature,
-            }
+            },
+            getAuthConfig()
           );
 
-          if (!verifyResponse.data.success || !verifyResponse.data.order) {
+          if (
+            !verifyResponse.data.success ||
+            !verifyResponse.data.order
+          ) {
             throw new Error("Payment verification failed.");
           }
 
@@ -204,6 +240,15 @@ const Checkout = () => {
 
   // PLACE ORDER
   const handlePlaceOrder = async () => {
+    if (!token) {
+      navigate("/login", {
+        state: {
+          from: `${location.pathname}${location.search}${location.hash}`,
+        },
+      });
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -232,6 +277,11 @@ const Checkout = () => {
     (sum, item) => sum + item.quantity,
     0
   );
+
+  // LOGIN REDIRECT SCREEN
+  if (!token) {
+    return null;
+  }
 
   // ORDER SUCCESS SCREEN
   if (successOrder) {
@@ -280,7 +330,11 @@ const Checkout = () => {
             </p>
           </div>
 
-            <button className="checkout-continue-btn" onClick={handleContinueShopping}>            Continue Shopping
+          <button
+            className="checkout-continue-btn"
+            onClick={handleContinueShopping}
+          >
+            Continue Shopping
           </button>
         </div>
       </section>
@@ -363,8 +417,8 @@ const Checkout = () => {
                     onClick={() => setOrderType("delivery")}
                   >
                     <span className="payment-icon">
-  <FontAwesomeIcon icon={faTruckFast} />
-</span>
+                      <FontAwesomeIcon icon={faTruckFast} />
+                    </span>
                     <strong>Home Delivery</strong>
                     <small>Get coffee delivered to you</small>
                   </button>
@@ -377,8 +431,8 @@ const Checkout = () => {
                     onClick={() => setOrderType("pickup")}
                   >
                     <span className="payment-icon">
-  <FontAwesomeIcon icon={faStore} />
-</span>
+                      <FontAwesomeIcon icon={faStore} />
+                    </span>
                     <strong>Store Pickup</strong>
                     <small>Collect your order from our shop</small>
                   </button>
@@ -487,7 +541,7 @@ const Checkout = () => {
                     disabled={loading}
                   >
                     <span className="payment-icon">
-                           <FontAwesomeIcon icon={faMoneyBillWave} />
+                      <FontAwesomeIcon icon={faMoneyBillWave} />
                     </span>
                     <strong>Cash on Delivery</strong>
                     <small>Pay when your order arrives</small>
@@ -505,7 +559,7 @@ const Checkout = () => {
                     disabled={loading}
                   >
                     <span className="payment-icon">
-                     <FontAwesomeIcon icon={faCreditCard} />
+                      <FontAwesomeIcon icon={faCreditCard} />
                     </span>
                     <strong>Online Payment</strong>
                     <small>Pay securely using Razorpay</small>
@@ -525,7 +579,7 @@ const Checkout = () => {
                     }}
                   >
                     <FontAwesomeIcon icon={faPenToSquare} />
-                      Edit Details
+                    Edit Details
                   </button>
 
                   <button
@@ -535,18 +589,18 @@ const Checkout = () => {
                     disabled={loading}
                   >
                     {loading ? (
-  "Please wait..."
-) : paymentMethod === "cod" ? (
-  <>
-    <FontAwesomeIcon icon={faCartShopping} />
-    Place Order
-  </>
-) : (
-  <>
-    <FontAwesomeIcon icon={faCreditCard} />
-    Pay Now
-  </>
-)}
+                      "Please wait..."
+                    ) : paymentMethod === "cod" ? (
+                      <>
+                        <FontAwesomeIcon icon={faCartShopping} />
+                        Place Order
+                      </>
+                    ) : (
+                      <>
+                        <FontAwesomeIcon icon={faCreditCard} />
+                        Pay Now
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -592,8 +646,8 @@ const Checkout = () => {
           onClick={handleBack}
           disabled={loading}
         >
-         <FontAwesomeIcon icon={faCartShopping} />
-Back to Cart
+          <FontAwesomeIcon icon={faCartShopping} />
+          Back to Cart
         </button>
       </div>
     </section>
